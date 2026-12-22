@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Security Audit Report - Scan #{{ scan.id }} | PhishGuard AI{% endblock %}
+
+{% block content %}
+<div class="result-container report-sheet">
+  <!-- Report Top Action Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 1.25rem;">
+    <div>
+      <a href="{{ url_for('result', scan_id=scan.id) }}" style="color: var(--accent-cyan); font-size: 0.88rem;" data-i18n="rep_back">
+        &larr; Back to Inspection View
+      </a>
+      <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-primary); margin-top: 0.25rem;" data-i18n="rep_title">
+        Cybersecurity Audit Report
+      </h1>
+      <div style="color: var(--text-muted); font-size: 0.85rem;">
+        <span data-i18n="rep_ref_label">Report Reference ID:</span> <strong>PGAI-{{ scan.id }}-{{ scan.created_at[:10]|replace('-', '') }}</strong> &bull; <span data-i18n="rep_generated_label">Generated:</span> {{ scan.created_at }}
+      </div>
+    </div>
+
+    <!-- Print / PDF Download Button -->
+    <button onclick="window.print()" class="btn-analyze btn-print-report" style="padding: 0.65rem 1.4rem; font-size: 0.9rem;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+        <rect x="6" y="14" width="12" height="8"></rect>
+      </svg>
+      <span data-i18n="rep_print_btn">Print / Download PDF</span>
+    </button>
+  </div>
+
+  <!-- Executive Summary Card -->
+  <div class="feature-card" style="padding: 2rem; background: var(--bg-card);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+      <div>
+        <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em;" data-i18n="rep_eval_target">
+          Evaluated Target
+        </div>
+        <div style="font-family: monospace; font-size: 1.15rem; color: var(--accent-cyan); word-break: break-all; margin-top: 0.25rem;">
+          {{ scan.normalized_url }}
+        </div>
+      </div>
+
+      <!-- Verdict Pill -->
+      <div style="text-align: right;">
+        <span class="badge-tag 
+          {% if scan.classification == 'Phishing' %}danger
+          {% elif scan.classification == 'Suspicious' %}warning
+          {% else %}success{% endif %}"
+          style="font-size: 1rem; padding: 0.4rem 1rem;"
+          data-i18n="{% if scan.classification == 'Phishing' %}cls_phishing{% elif scan.classification == 'Suspicious' %}cls_suspicious{% else %}cls_legitimate{% endif %}"
+        >
+          {{ scan.classification }}
+        </span>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">
+          <span data-i18n="lbl_risk_score">Risk Score</span>: <strong>{{ scan.risk_score }} / 100</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Core Metrics Row -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.25rem; border-top: 1px solid var(--border-subtle); padding-top: 1.25rem;">
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="rep_prob_label">ML Phishing Probability</div>
+        <div style="font-size: 1.35rem; font-weight: 700; color: var(--text-primary);">{{ (scan.phishing_probability * 100)|round(1) }}%</div>
+      </div>
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="rep_enc_label">Protocol Encryption</div>
+        <div style="font-size: 1.35rem; font-weight: 700; color: {% if scan.features.has_https == 1 %}var(--success){% else %}var(--danger){% endif %};" data-i18n="{% if scan.features.has_https == 1 %}rep_enc_tls{% else %}rep_enc_http{% endif %}">
+          {% if scan.features.has_https == 1 %}TLS / HTTPS{% else %}Insecure HTTP{% endif %}
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="rep_host_label">Host Type</div>
+        <div style="font-size: 1.35rem; font-weight: 700; color: {% if scan.features.has_ip == 1 %}var(--danger){% else %}var(--success){% endif %};" data-i18n="{% if scan.features.has_ip == 1 %}rep_host_ip{% else %}rep_host_dns{% endif %}">
+          {% if scan.features.has_ip == 1 %}Raw IP Host{% else %}DNS Domain{% endif %}
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="hist_th_type">Type</div>
+        <div style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary);" data-i18n="{% if scan.scan_type == 'email' %}hist_type_email{% elif scan.scan_type == 'qr' %}hist_type_qr{% elif scan.scan_type == 'screenshot' %}hist_type_screenshot{% else %}hist_type_url{% endif %}">
+          {% if scan.scan_type == 'email' %}📧 Email{% elif scan.scan_type == 'qr' %}📱 QR Scan{% elif scan.scan_type == 'screenshot' %}📷 Screenshot{% else %}🌐 URL Scan{% endif %}
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="rep_ti_label">Threat Intel Status</div>
+        <div style="font-size: 1.35rem; font-weight: 700; color: var(--text-primary);">{{ scan.threat_intelligence.reputation|default('Unseen') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Analysis Narrative -->
+  <div class="feature-card" style="padding: 2rem;">
+    <h3 style="font-size: 1.2rem; color: var(--text-primary); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+      <span data-i18n="rep_ai_heading">AI Security Evaluation &amp; Explanation</span>
+    </h3>
+    <div style="color: var(--text-secondary); line-height: 1.7; font-size: 0.95rem;">
+      {{ scan.ai_explanation|replace('\n', '<br>')|safe }}
+    </div>
+  </div>
+
+  <!-- Recommendations Checklist -->
+  {% if scan.recommendations_list %}
+    <div class="feature-card" style="padding: 2rem;">
+      <h3 style="font-size: 1.2rem; color: var(--text-primary); margin-bottom: 1rem;" data-i18n="rep_rec_heading">Actionable Cybersecurity Recommendations</h3>
+      <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.75rem;">
+        {% for rec in scan.recommendations_list %}
+          <li style="display: flex; align-items: flex-start; gap: 0.75rem; font-size: 0.92rem; color: var(--text-secondary);">
+            <span style="color: var(--accent-cyan); font-weight: bold;">&#10003;</span>
+            <span>{{ rec }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <!-- Formal Disclaimer -->
+  <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; border-top: 1px solid var(--border-subtle); padding-top: 1rem; text-align: center;" data-i18n="rep_disclaimer">
+    This security report was generated automatically by PhishGuard AI via passive URL structural analysis and machine learning heuristics. It is intended for informational and educational cybersecurity purposes and should be corroborated with organizational IT policies.
+  </div>
+</div>
+{% endblock %}
+

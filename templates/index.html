@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+
+{% block title %}PhishGuard AI - AI-Powered Phishing Website Detection and Explainable Security System{% endblock %}
+
+{% block content %}
+<!-- ========================================================================
+     Hero Section - Exactly Matching Reference Image
+     ======================================================================== -->
+<section class="hero-section">
+  <!-- Hero Left Column: Heading, Description & URL Scanner -->
+  <div class="hero-content">
+    <!-- AI-Powered Cybersecurity Badge -->
+    <div class="hero-badge">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <span data-i18n="hero_badge">AI-Powered Cybersecurity</span>
+    </div>
+
+    <!-- Main Headings -->
+    <h1 class="hero-title">
+      <span data-i18n="hero_title_1">Detect Phishing Websites</span>
+      <span class="gradient-text" data-i18n="hero_title_2">Before It's Too Late</span>
+    </h1>
+
+    <!-- Subtitle Description -->
+    <p class="hero-desc" data-i18n="hero_desc">
+      PhishGuard AI uses Machine Learning and Generative AI to analyze websites, detect phishing attempts, and keep you safe online.
+    </p>
+
+    <!-- URL Scanner Component -->
+    <div class="url-scanner-wrapper">
+      <form id="urlScanForm" onsubmit="handleScanSubmit(event)">
+        <div class="url-input-container">
+          <span class="url-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+          </span>
+          <input 
+            type="text" 
+            id="urlInput" 
+            class="url-input" 
+            placeholder="Enter website URL (e.g. https://example.com)" 
+            data-i18n-placeholder="url_placeholder"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" id="analyzeBtn" class="btn-analyze">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span data-i18n="btn_analyze">Analyze URL</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Security Benefit Indicators with Checks -->
+      <div class="scanner-perks">
+        <div class="perk-item">
+          <span class="perk-check">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            </svg>
+          </span>
+          <span data-i18n="perk_realtime">Real-time Analysis</span>
+        </div>
+        <div class="perk-item">
+          <span class="perk-check">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            </svg>
+          </span>
+          <span data-i18n="perk_genai">AI-Powered Explanation</span>
+        </div>
+        <div class="perk-item">
+          <span class="perk-check">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            </svg>
+          </span>
+          <span data-i18n="perk_report">Detailed Risk Report</span>
+        </div>
+      </div>
+
+      <!-- Quick Demo URL Chips for Instant Presentation Testing -->
+      <div class="demo-quick-chips">
+        <span data-i18n="quick_test_label">Quick test:</span>
+        <button type="button" class="demo-chip" onclick="fillAndAnalyze('https://google.com')" data-i18n="chip_safe">google.com (Safe)</button>
+        <button type="button" class="demo-chip" onclick="fillAndAnalyze('http://192.168.1.15/paypal-account-verification/login.php')" data-i18n="chip_ip">IP Phishing (High Risk)</button>
+        <button type="button" class="demo-chip" onclick="fillAndAnalyze('http://secure-appleid-support-portal.top/verify/identity')" data-i18n="chip_spoof">Spoofed Domain (Suspicious)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero Right Column: Cybersecurity Laptop & Cyber Dashboard Illustration -->
+  <div class="hero-visual-wrapper">
+    <!-- Ambient Radial Glow -->
+    <div class="visual-ambient-glow"></div>
+
+    <!-- Cyber Wireframe Globe Background -->
+    <div class="cyber-globe-wireframe"></div>
+
+    <!-- High-Definition 3D Cyber Visual Graphic -->
+    <div class="cyber-laptop-img-box">
+      <img 
+        src="{{ url_for('static', filename='images/hero_cyber_visual.jpg') }}" 
+        alt="PhishGuard AI Cybersecurity Detection" 
+        class="hero-cyber-img"
+      />
+    </div>
+
+    <!-- Floating Warning Alert Card (Top Right) -->
+    <div class="warning-floating-card">
+      <div class="warning-icon-box">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="warning-title" data-i18n="warn_phishing_detected">Phishing Detected</div>
+        <div class="warning-subtitle" data-i18n="warn_unsafe_sub">This website may be unsafe.</div>
+      </div>
+    </div>
+
+    <!-- Floating Security Badges Panel (Bottom Right) -->
+    <div class="security-badges-panel">
+      <div class="badge-item">
+        <span class="badge-icon green">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+        </span>
+        <span data-i18n="badge_url">URL Analysis</span>
+      </div>
+      <div class="badge-item">
+        <span class="badge-icon green">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 2a4 4 0 0 0-4 4v1a4 4 0 0 0-3 3.86V13a4 4 0 0 0 3 3.86V18a4 4 0 0 0 4 4 4 4 0 0 0 4-4v-1.14A4 4 0 0 0 19 13v-2.14A4 4 0 0 0 16 7V6a4 4 0 0 0-4-4z"/>
+          </svg>
+        </span>
+        <span data-i18n="badge_ml">ML Detection</span>
+      </div>
+      <div class="badge-item">
+        <span class="badge-icon cyan">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </span>
+        <span data-i18n="badge_threat">Threat Intelligence</span>
+      </div>
+      <div class="badge-item">
+        <span class="badge-icon blue">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </span>
+        <span data-i18n="badge_genai">GenAI Explanation</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     Feature Strip - 4 Cards Exactly Matching Reference Image
+     ======================================================================== -->
+<section class="feature-strip-section">
+  <div class="feature-grid">
+    <!-- Card 1: Smart Detection -->
+    <div class="feature-card">
+      <div class="feature-icon-circle cyan">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <polyline points="9 12 11 14 15 10"/>
+        </svg>
+      </div>
+      <h3 class="feature-title" data-i18n="feat_smart_title">Smart Detection</h3>
+      <p class="feature-desc" data-i18n="feat_smart_desc">Advanced ML model analyzes URL patterns and behaviors.</p>
+    </div>
+
+    <!-- Card 2: AI Explanation -->
+    <div class="feature-card">
+      <div class="feature-icon-circle purple">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </div>
+      <h3 class="feature-title" data-i18n="feat_ai_title">AI Explanation</h3>
+      <p class="feature-desc" data-i18n="feat_ai_desc">Get clear reasons why a website is suspicious</p>
+    </div>
+
+    <!-- Card 3: AI Assistant -->
+    <div class="feature-card">
+      <div class="feature-icon-circle green">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+      </div>
+      <h3 class="feature-title" data-i18n="feat_assist_title">AI Assistant</h3>
+      <p class="feature-desc" data-i18n="feat_assist_desc">Ask questions and get instant cybersecurity guidance</p>
+    </div>
+
+    <!-- Card 4: Track & Monitor -->
+    <div class="feature-card">
+      <div class="feature-icon-circle indigo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+      </div>
+      <h3 class="feature-title" data-i18n="feat_track_title">Track &amp; Monitor</h3>
+      <p class="feature-desc" data-i18n="feat_track_desc">View history, analytics and security reports</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     How It Works Section - Exactly Matching Reference Image
+     ======================================================================== -->
+<section class="how-it-works-section" id="howItWorksSection">
+  <div class="section-tag" data-i18n="hiw_tag">HOW IT WORKS</div>
+  <h2 class="section-heading" data-i18n="hiw_heading">Simple Steps, Safer Browsing</h2>
+  <p class="section-subtitle" data-i18n="hiw_sub">Just enter a URL and let our AI do the rest.</p>
+
+  <div class="steps-row">
+    <!-- Step 1: Enter URL -->
+    <div class="step-card">
+      <div class="step-icon-circle">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+      </div>
+      <h4 class="step-number-title" data-i18n="step1_title">1. Enter URL</h4>
+      <p class="step-desc" data-i18n="step1_desc">Paste the website link you want to check for safety.</p>
+    </div>
+
+    <!-- Step 2: Analyze -->
+    <div class="step-card">
+      <div class="step-icon-circle">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </div>
+      <h4 class="step-number-title" data-i18n="step2_title">2. Analyze</h4>
+      <p class="step-desc" data-i18n="step2_desc">Our system extracts features, checks reputation and runs ML models.</p>
+    </div>
+
+    <!-- Step 3: Get Results -->
+    <div class="step-card">
+      <div class="step-icon-circle">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 2a4 4 0 0 0-4 4v1a4 4 0 0 0-3 3.86V13a4 4 0 0 0 3 3.86V18a4 4 0 0 0 4 4 4 4 0 0 0 4-4v-1.14A4 4 0 0 0 19 13v-2.14A4 4 0 0 0 16 7V6a4 4 0 0 0-4-4z"/>
+        </svg>
+      </div>
+      <h4 class="step-number-title" data-i18n="step3_title">3. Get Results</h4>
+      <p class="step-desc" data-i18n="step3_desc">Receive risk score, classification and detailed analysis.</p>
+    </div>
+
+    <!-- Step 4: Stay Safe -->
+    <div class="step-card">
+      <div class="step-icon-circle">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <polyline points="9 12 11 14 15 10"/>
+        </svg>
+      </div>
+      <h4 class="step-number-title" data-i18n="step4_title">4. Stay Safe</h4>
+      <p class="step-desc" data-i18n="step4_desc">Follow AI recommendations and browse with confidence.</p>
+    </div>
+  </div>
+
+  <!-- CTA Button Matching Reference -->
+  <a href="#urlInput" class="btn-cta-scan" onclick="focusScannerInput()">
+    <span data-i18n="btn_start_scan">Start Scanning Now</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+      <polyline points="12 5 19 12 12 19"></polyline>
+    </svg>
+  </a>
+</section>
+
+<!-- ========================================================================
+     Additional Cybersecurity Modules Section
+     ======================================================================== -->
+<section style="max-width: 1200px; margin: 0 auto; padding: 4rem 1.5rem 5rem;">
+  <div style="text-align: center; margin-bottom: 2.5rem;">
+    <div class="cyber-badge" style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+        <polyline points="2 17 12 22 22 17"/>
+        <polyline points="2 12 12 17 22 12"/>
+      </svg>
+      <span data-i18n="mod_tag">Complete Defense Ecosystem</span>
+    </div>
+    <h2 style="font-size: 2.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem;" data-i18n="mod_heading">
+      Advanced Security Modules
+    </h2>
+    <p style="color: var(--text-secondary); max-width: 650px; margin: 0 auto; font-size: 0.95rem;" data-i18n="mod_sub">
+      Expand your protection across multiple attack surfaces—from malicious QR stickers and deceptive emails to visual screenshots.
+    </p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem;">
+    
+    <!-- Module 1: QR Scanner -->
+    <div class="glass-card" style="padding: 1.8rem; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s ease;">
+      <div>
+        <div class="mod-icon purple">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"/>
+            <rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.4rem;" data-i18n="mod_qr_title">QR Code Scanner</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.2rem;" data-i18n="mod_qr_desc">
+          Neutralize physical "quishing" attacks. Safely inspect QR codes without automated browser redirects.
+        </p>
+      </div>
+      <a href="{{ url_for('qr_scanner') }}" class="mod-link purple">
+        <span data-i18n="mod_qr_btn">Open QR Scanner &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 2: Email Analyzer -->
+    <div class="glass-card" style="padding: 1.8rem; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s ease;">
+      <div>
+        <div class="mod-icon red">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.4rem;" data-i18n="mod_email_title">Email Analyzer</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.2rem;" data-i18n="mod_email_desc">
+          Detect social engineering, psychological urgency, credential lures, and extract hidden links for evaluation.
+        </p>
+      </div>
+      <a href="{{ url_for('email_analyzer') }}" class="mod-link red">
+        <span data-i18n="mod_email_btn">Open Email Analyzer &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 3: Screenshot Analyzer -->
+    <div class="glass-card" style="padding: 1.8rem; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s ease;">
+      <div>
+        <div class="mod-icon cyan">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.4rem;" data-i18n="mod_screen_title">Screenshot Analyzer</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.2rem;" data-i18n="mod_screen_desc">
+          Inspect web interfaces for counterfeit login forms, rogue modals, and visual spoofing signals.
+        </p>
+      </div>
+      <a href="{{ url_for('screenshot_analyzer') }}" class="mod-link cyan">
+        <span data-i18n="mod_screen_btn">Open Screenshot Analyzer &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 4: AI Assistant -->
+    <div class="glass-card" style="padding: 1.8rem; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s ease;">
+      <div>
+        <div class="mod-icon green">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.4rem;" data-i18n="mod_assist_title">AI Security Assistant</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.2rem;" data-i18n="mod_assist_desc">
+          Ask questions, learn how to spot counterfeit portals, and get personalized incident response steps.
+        </p>
+      </div>
+      <a href="{{ url_for('assistant') }}" class="mod-link green">
+        <span data-i18n="mod_assist_btn">Chat with Assistant &rarr;</span>
+      </a>
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+

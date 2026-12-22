@@ -1,0 +1,113 @@
+/* PhishGuard AI - Dashboard Specific Stylesheet */
+
+.dashboard-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+.stat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.stat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.stat-tag {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.stat-tag.blue { background: rgba(59,130,246,0.15); color: #38bdf8; }
+.stat-tag.green { background: rgba(16,185,129,0.15); color: #34d399; }
+.stat-tag.yellow { background: rgba(245,158,11,0.15); color: #fbbf24; }
+.stat-tag.red { background: rgba(239,68,68,0.15); color: #f87171; }
+
+.stat-number {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+  margin-bottom: 0.35rem;
+  letter-spacing: -0.02em;
+}
+
+.charts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .charts-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chart-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+}
+
+.chart-card h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+
+/* Light Theme Overrides for Dashboard */
+[data-theme="light"] .stat-card,
+[data-theme="light"] .chart-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04) !important;
+}
+
+[data-theme="light"] .stat-header {
+  color: #475569 !important;
+}
+
+[data-theme="light"] .stat-number {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .stat-tag.blue { background: rgba(2, 132, 199, 0.1) !important; color: #0284c7 !important; }
+[data-theme="light"] .stat-tag.green { background: rgba(5, 150, 105, 0.1) !important; color: #059669 !important; }
+[data-theme="light"] .stat-tag.yellow { background: rgba(180, 83, 9, 0.1) !important; color: #b45309 !important; }
+[data-theme="light"] .stat-tag.red { background: rgba(220, 38, 38, 0.1) !important; color: #dc2626 !important; }
+

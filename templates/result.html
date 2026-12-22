@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Security Result - {{ scan.url }} | PhishGuard AI{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/result.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="result-container">
+  <!-- Top Navigation & Action Row -->
+  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+    <a href="{{ url_for('index') }}" style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-cyan); font-size: 0.9rem; font-weight: 500;">
+      &larr; <span data-i18n="res_back_btn">Scan Another URL</span>
+    </a>
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="{{ url_for('report', scan_id=scan.id) }}" class="btn-nav-login" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        <span data-i18n="res_report_btn">Security Report</span>
+      </a>
+      <a href="{{ url_for('assistant') }}?url_id={{ scan.id }}" class="btn-nav-signup" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+        <span data-i18n="res_ask_ai_btn">Ask AI Assistant</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Primary Verdict Card -->
+  <div class="result-hero-card">
+    <!-- Animated Circular Risk Meter -->
+    <div class="risk-meter-container">
+      <div 
+        class="risk-circle" 
+        id="riskMeterCircle"
+        data-score="{{ scan.risk_score }}"
+        style="background: conic-gradient(
+          {% if scan.classification == 'Phishing' %}
+            #ef4444 {{ scan.risk_score * 3.6 }}deg, rgba(255,255,255,0.06) 0deg
+          {% elif scan.classification == 'Suspicious' %}
+            #f59e0b {{ scan.risk_score * 3.6 }}deg, rgba(255,255,255,0.06) 0deg
+          {% else %}
+            #10b981 {{ scan.risk_score * 3.6 }}deg, rgba(255,255,255,0.06) 0deg
+          {% endif %}
+        );"
+      >
+        <div class="risk-circle-inner">
+          <div class="risk-score-value 
+            {% if scan.classification == 'Phishing' %}text-danger
+            {% elif scan.classification == 'Suspicious' %}text-warning
+            {% else %}text-success{% endif %}"
+          >
+            {{ scan.risk_score }}
+          </div>
+          <div class="risk-score-denom" data-i18n="res_denom">/ 100 RISK</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verdict Details -->
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+        <div style="font-size: 0.82rem; font-weight: 700; letter-spacing: 0.12em; color: var(--accent-cyan); text-transform: uppercase;" data-i18n="res_assessment_tag">
+          Automated Security Assessment
+        </div>
+        {% if scan.scan_type == 'email' %}
+          <span class="badge-tag" style="background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.35);" data-i18n="hist_type_email">📧 Email</span>
+        {% elif scan.scan_type == 'qr' %}
+          <span class="badge-tag" style="background: rgba(168,85,247,0.14); color: #c084fc; border: 1px solid rgba(168,85,247,0.35);" data-i18n="hist_type_qr">📱 QR Scan</span>
+        {% elif scan.scan_type == 'screenshot' %}
+          <span class="badge-tag" style="background: rgba(56,189,248,0.14); color: var(--accent-cyan); border: 1px solid rgba(56,189,248,0.35);" data-i18n="hist_type_screenshot">📷 Screenshot</span>
+        {% else %}
+          <span class="badge-tag" style="background: rgba(59,130,246,0.14); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35);" data-i18n="hist_type_url">🌐 URL Scan</span>
+        {% endif %}
+      </div>
+      
+      <h2 class="result-verdict-title">
+        {% if scan.classification == 'Phishing' %}
+          <span style="color: var(--danger);" data-i18n="res_verdict_high">&#9888; High Risk Detected</span>
+        {% elif scan.classification == 'Suspicious' %}
+          <span style="color: var(--warning);" data-i18n="res_verdict_susp">&#9888; Suspicious Website</span>
+        {% else %}
+          <span style="color: var(--success);" data-i18n="res_verdict_safe">&#10003; Low Risk (Legitimate)</span>
+        {% endif %}
+      </h2>
+
+      <div class="result-url-display">
+        {{ scan.normalized_url }}
+      </div>
+
+      <div class="result-meta-pills">
+        <div class="meta-pill">
+          <span data-i18n="res_pill_class">Classification:</span> <strong data-i18n="{% if scan.classification == 'Phishing' %}cls_phishing{% elif scan.classification == 'Suspicious' %}cls_suspicious{% else %}cls_legitimate{% endif %}">{{ scan.classification }}</strong>
+        </div>
+        <div class="meta-pill">
+          <span data-i18n="res_pill_prob">ML Probability:</span> <strong>{{ (scan.phishing_probability * 100)|round(1) }}%</strong>
+        </div>
+        <div class="meta-pill">
+          <span data-i18n="res_pill_scanned">Scanned:</span> <strong>{{ scan.created_at }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Explainable AI Analysis & Recommendations -->
+  <div class="ai-box">
+    <div class="ai-box-header">
+      <div class="ai-box-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span data-i18n="res_ai_reasoning_title">AI Explainable Security Reasoning</span>
+      </div>
+      <span class="ai-provider-badge" data-i18n="res_ai_badge">Explainable Security AI</span>
+    </div>
+
+    <div class="ai-content">
+      {{ scan.ai_explanation|replace('\n', '<br>')|safe }}
+    </div>
+
+    <!-- Concrete Action Recommendations Checklist -->
+    {% if scan.recommendations_list %}
+      <div style="margin-top: 1rem; border-top: 1px solid var(--border-subtle); padding-top: 1.25rem;">
+        <h4 style="color: var(--text-primary); margin-bottom: 0.75rem; font-size: 1.05rem;" data-i18n="res_safety_actions_title">Recommended Safety Actions:</h4>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.6rem;">
+          {% for rec in scan.recommendations_list %}
+            <li style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.92rem; color: var(--text-secondary);">
+              <span style="color: var(--accent-cyan); font-weight: bold;">&#10148;</span>
+              <span>{{ rec }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Detailed Technical Analysis Grid -->
+  <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 2rem;">
+    <!-- URL / Email / Screenshot / QR Security Features Matrix -->
+    <div class="feature-card" style="padding: 1.75rem;">
+      <h3 style="font-size: 1.15rem; color: var(--text-primary); margin-bottom: 1rem;" data-i18n="res_feature_metrics_title">Extracted Feature Metrics</h3>
+      {% if scan.scan_type == 'email' %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th data-i18n="res_th_metric">Security Metric</th>
+            <th data-i18n="res_th_value">Observed Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="email_sender_label">Sender Email</td>
+            <td>{{ scan.features.sender or '—' }}</td>
+          </tr>
+          <tr>
+            <td data-i18n="email_subject_label">Subject Line</td>
+            <td>{{ scan.features.subject or '—' }}</td>
+          </tr>
+          <tr>
+            <td data-i18n="email_res_traps">Detected Flags</td>
+            <td>{{ scan.features.flags_count|default(0) }}</td>
+          </tr>
+          <tr>
+            <td data-i18n="email_res_urls">Extracted URLs</td>
+            <td>{{ scan.features.urls_count|default(0) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      {% elif scan.scan_type == 'screenshot' %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th data-i18n="res_th_metric">Security Metric</th>
+            <th data-i18n="res_th_value">Observed Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="screen_url_label">Associated Website URL</td>
+            <td>{{ scan.features.associated_url or '—' }}</td>
+          </tr>
+          <tr>
+            <td data-i18n="screen_res_clues">Visual Clues</td>
+            <td>{{ scan.features.indicators_count|default(0) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      {% if scan.features.visual_indicators %}
+        <ul style="margin: 1rem 0 0 1.2rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.7;">
+          {% for ind in scan.features.visual_indicators %}
+            <li>{{ ind }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% elif scan.scan_type == 'qr' and scan.features.is_url is sameas false %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th data-i18n="res_th_metric">Security Metric</th>
+            <th data-i18n="res_th_value">Observed Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="qr_embedded_target">Embedded Target</td>
+            <td style="font-family: monospace; word-break: break-all;">{{ scan.features.qr_content or scan.url }}</td>
+          </tr>
+        </tbody>
+      </table>
+      {% else %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th data-i18n="res_th_metric">Security Metric</th>
+            <th data-i18n="res_th_value">Observed Value</th>
+            <th data-i18n="res_th_implication">Risk Implication</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="res_m_https">HTTPS Protocol</td>
+            <td>
+              {% if scan.features.has_https == 1 %}
+                <span class="badge-tag success" data-i18n="res_m_https_ok">Enabled</span>
+              {% else %}
+                <span class="badge-tag danger" data-i18n="res_m_https_bad">Missing (HTTP)</span>
+              {% endif %}
+            </td>
+            <td data-i18n="{% if scan.features.has_https == 1 %}res_m_https_imp_ok{% else %}res_m_https_imp_bad{% endif %}">{% if scan.features.has_https == 1 %}Encrypted channel{% else %}Data sent in plaintext{% endif %}</td>
+          </tr>
+          <tr>
+            <td data-i18n="res_m_host">Host Address Type</td>
+            <td>
+              {% if scan.features.has_ip == 1 %}
+                <span class="badge-tag danger" data-i18n="res_m_host_ip">Raw IP Address</span>
+              {% else %}
+                <span class="badge-tag success" data-i18n="res_m_host_dns">DNS Hostname</span>
+              {% endif %}
+            </td>
+            <td data-i18n="{% if scan.features.has_ip == 1 %}res_m_host_imp_ip{% else %}res_m_host_imp_dns{% endif %}">{% if scan.features.has_ip == 1 %}Evades DNS reputation{% else %}Registered domain{% endif %}</td>
+          </tr>
+          <tr>
+            <td data-i18n="res_m_short">URL Shortening</td>
+            <td>
+              {% if scan.features.is_shortened == 1 %}
+                <span class="badge-tag warning" data-i18n="res_m_short_yes">Shortened Link</span>
+              {% else %}
+                <span class="badge-tag success" data-i18n="res_m_short_no">Direct Link</span>
+              {% endif %}
+            </td>
+            <td data-i18n="{% if scan.features.is_shortened == 1 %}res_m_short_imp_yes{% else %}res_m_short_imp_no{% endif %}">{% if scan.features.is_shortened == 1 %}Masks landing page{% else %}Direct transparent target{% endif %}</td>
+          </tr>
+          <tr>
+            <td data-i18n="res_m_kw">Sensitive Keywords</td>
+            <td>{{ scan.features.suspicious_keyword_count }} <span data-i18n="res_m_kw_unit">keyword(s)</span></td>
+            <td data-i18n="res_m_kw_imp">Credential harvesting indicators</td>
+          </tr>
+          <tr>
+            <td data-i18n="res_m_sub">Subdomain Nesting</td>
+            <td>{{ scan.features.num_subdomains }} <span data-i18n="res_m_sub_unit">subdomain(s)</span></td>
+            <td data-i18n="res_m_sub_imp">Domain impersonation depth</td>
+          </tr>
+          <tr>
+            <td data-i18n="res_m_len">URL Character Length</td>
+            <td>{{ scan.features.url_length }} <span data-i18n="res_m_len_unit">chars</span></td>
+            <td data-i18n="res_m_len_imp">Lexical complexity score</td>
+          </tr>
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+
+    <!-- Threat Intelligence & Model Info -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <!-- Threat Intel Card -->
+      <div class="feature-card" style="padding: 1.75rem;">
+        <h3 style="font-size: 1.15rem; color: var(--text-primary); margin-bottom: 0.75rem;" data-i18n="res_threat_intel_title">Threat Intelligence</h3>
+        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem;">
+          {{ scan.threat_intelligence.message }}
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.88rem;">
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);" data-i18n="lbl_provider">Provider</span>
+            <span style="color: var(--text-primary);">{{ scan.threat_intelligence.provider }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);" data-i18n="lbl_reputation">Reputation</span>
+            <span style="color: {% if scan.threat_intelligence.malicious_count > 0 %}var(--danger){% else %}var(--success){% endif %}; font-weight: 600;">
+              {{ scan.threat_intelligence.reputation }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ML Engine Specs -->
+      <div class="feature-card" style="padding: 1.75rem;">
+        <h3 style="font-size: 1.15rem; color: var(--text-primary); margin-bottom: 0.75rem;" data-i18n="res_ml_specs_title">ML Classification Specs</h3>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.88rem;">
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);" data-i18n="res_ml_classifier">Classifier:</span>
+            <span style="color: var(--text-primary);" data-i18n="res_ml_rf">Random Forest (Ensemble)</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);" data-i18n="res_ml_conf">Phishing Confidence:</span>
+            <span style="color: var(--text-primary);">{{ (scan.phishing_probability * 100)|round(1) }}%</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);" data-i18n="res_ml_dim">Feature Dimension:</span>
+            <span style="color: var(--text-primary);" data-i18n="res_ml_dim_val">22 Lexical/Structural Attributes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}AI Cybersecurity Assistant | PhishGuard AI{% endblock %}
+
+{% block content %}
+<div class="chatbot-container">
+  <div>
+    <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;" data-i18n="bot_title">AI Cybersecurity Assistant</h1>
+    <p style="color: var(--text-secondary); font-size: 0.95rem;" data-i18n="bot_sub">Interactive educational guidance on phishing vectors, safe browsing, and scan analysis.</p>
+  </div>
+
+  <div class="chat-card">
+    <!-- Chat Messages Stream -->
+    <div class="chat-messages" id="chatMessages">
+      <!-- Welcome Message -->
+      <div class="message-row bot">
+        <div class="message-avatar bot">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </div>
+        <div class="message-bubble" data-i18n-html="bot_welcome_html">
+          Hello! I am your <strong>PhishGuard AI Cybersecurity Assistant</strong>. I can help explain URL attack vectors, teach you how to identify spoofed portals, or discuss your recent website scans. Feel free to click any suggestion below or ask any security question!
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Prompt Suggestion Chips -->
+    <div class="chat-quick-prompts">
+      <button class="prompt-chip" onclick="askPresetKey('bot_preset_1', 'What is phishing?')" data-i18n="bot_chip_1">What is phishing?</button>
+      <button class="prompt-chip" onclick="askPresetKey('bot_preset_2', 'Why can a URL be suspicious?')" data-i18n="bot_chip_2">Why can a URL be suspicious?</button>
+      <button class="prompt-chip" onclick="askPresetKey('bot_preset_3', 'What is HTTPS?')" data-i18n="bot_chip_3">What is HTTPS?</button>
+      <button class="prompt-chip" onclick="askPresetKey('bot_preset_4', 'How do I identify a fake login page?')" data-i18n="bot_chip_4">How to spot fake logins?</button>
+      <button class="prompt-chip" onclick="askPresetKey('bot_preset_5', 'What should I do after clicking a suspicious link?')" data-i18n="bot_chip_5">Clicked suspicious link?</button>
+      <button class="prompt-chip" onclick="askPresetKey('bot_preset_6', 'What is a shortened URL?')" data-i18n="bot_chip_6">What is a shortened URL?</button>
+    </div>
+
+    <!-- Input Bar -->
+    <form class="chat-input-row" id="chatForm" onsubmit="handleChatSubmit(event)">
+      <input 
+        type="text" 
+        id="chatInput" 
+        class="chat-input" 
+        placeholder="Ask a question about cybersecurity, URLs, or safe browsing..." 
+        data-i18n-placeholder="bot_input_ph"
+        autocomplete="off"
+        required
+      />
+      <button type="submit" class="chat-send-btn" id="chatSendBtn" title="Send Message" data-i18n-title="title_send_msg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+{% endblock %}
+

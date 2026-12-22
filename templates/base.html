@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PhishGuard AI - AI-Powered Phishing Website Detection{% endblock %}</title>
+  
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Navigation Bar Matching Reference -->
+  <nav class="site-navbar">
+    <a href="{{ url_for('index') }}" class="nav-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+          <path d="M12 11v4"/>
+        </svg>
+      </div>
+      <span>PhishGuard<span class="brand-ai">AI</span></span>
+    </a>
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="{{ url_for('index') }}" class="nav-link {% if active_page == 'home' %}active{% endif %}" data-i18n="nav_home">Home</a></li>
+      <li><a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" data-i18n="nav_dashboard">Dashboard</a></li>
+      <li><a href="{{ url_for('history') }}" class="nav-link {% if active_page == 'history' %}active{% endif %}" data-i18n="nav_history">History</a></li>
+      <li><a href="{{ url_for('assistant') }}" class="nav-link {% if active_page == 'assistant' %}active{% endif %}" data-i18n="nav_assistant">AI Assistant</a></li>
+      <li><a href="{{ url_for('about') }}" class="nav-link {% if active_page == 'about' %}active{% endif %}" data-i18n="nav_about">About</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <!-- Multilingual Language Selector (English + All 22 Scheduled Indian Languages) -->
+      <select id="langSelect" class="lang-dropdown" title="UI & AI Explanation Language" data-i18n-title="title_lang_select">
+        {% for code, info in supported_languages.items() %}
+          <option value="{{ code }}">🌐 {{ info.native }}{% if code != 'en' %} ({{ info.name }}){% endif %}</option>
+        {% endfor %}
+      </select>
+
+      <!-- Theme Toggle -->
+      <button class="theme-btn" id="themeToggleBtn" title="Toggle Theme" data-i18n-title="title_toggle_theme" aria-label="Toggle Theme">
+        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      </button>
+
+      <!-- Firebase Auth Controls -->
+      <div class="nav-auth-guest" id="navAuthGuest">
+        <button type="button" class="btn-nav-login" id="navLoginBtn" data-i18n="nav_login">Login</button>
+        <button type="button" class="btn-nav-signup" id="navSignupBtn" data-i18n="nav_signup">Sign Up</button>
+      </div>
+
+      <div class="nav-auth-user" id="navAuthUser" hidden>
+        <button type="button" class="nav-user-btn" id="navUserBtn" aria-label="Account menu">
+          <span class="nav-user-avatar" id="navUserAvatar">PG</span>
+          <span class="nav-user-short-name" id="navUserShortName">User</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <div class="nav-user-dropdown" id="navUserDropdown">
+          <div class="nav-user-info">
+            <div class="nav-menu-name" id="navMenuName">User</div>
+            <div class="nav-menu-email" id="navMenuEmail">user@example.com</div>
+            <div class="nav-verify-row">
+              <span class="nav-verify-pill unverified" id="navVerifyStatus">Email Not Verified</span>
+              <button type="button" class="nav-resend-link" id="navResendVerifyBtn" data-i18n="auth_resend_verify">Resend</button>
+            </div>
+          </div>
+          <a href="{{ url_for('dashboard') }}" class="nav-dropdown-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <span data-i18n="nav_dashboard">Dashboard</span>
+          </a>
+          <a href="{{ url_for('history') }}" class="nav-dropdown-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span data-i18n="nav_history">History</span>
+          </a>
+          <button type="button" class="nav-dropdown-item logout" id="navLogoutBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            <span data-i18n="auth_logout">Log Out</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Hamburger Toggle -->
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle Menu">
+        &#9776;
+      </button>
+    </div>
+  </nav>
+
+  <!-- Centered Security Tools Ribbon -->
+  <div class="tools-ribbon-bar">
+    <div class="tools-ribbon-container">
+      <div class="tools-ribbon-items">
+        <a href="{{ url_for('index') }}" class="ribbon-pill {% if active_page == 'home' %}active{% endif %}" data-i18n="ribbon_url_scanner">🌐 URL Scanner</a>
+        <a href="{{ url_for('email_analyzer') }}" class="ribbon-pill {% if active_page == 'email-analyzer' %}active{% endif %}" data-i18n="ribbon_email_analyzer">📧 Email Analyzer</a>
+        <a href="{{ url_for('screenshot_analyzer') }}" class="ribbon-pill {% if active_page == 'screenshot-analyzer' %}active{% endif %}" data-i18n="ribbon_screenshot_analyzer">📷 Screenshot Analyzer</a>
+        <a href="{{ url_for('qr_scanner') }}" class="ribbon-pill {% if active_page == 'qr-scanner' %}active{% endif %}" data-i18n="ribbon_qr_scanner">📱 QR Scanner</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Block -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Full-Screen Scanner Loading Overlay -->
+  <div class="scan-overlay" id="scanOverlay">
+    <div class="radar-spinner"></div>
+    <div class="scan-status-text" data-i18n="scan_loading_title">Analyzing website...</div>
+    <div class="scan-substatus" id="scanStepText" data-i18n="scan_loading_sub">Extracting URL security features & running ML models</div>
+  </div>
+
+  <!-- Premium Footer Matching Reference -->
+  <footer class="site-footer">
+    <div class="footer-brand" data-i18n="footer_brand_text">
+      PhishGuard AI - Smarter Detection Safer Internet
+    </div>
+    <div class="footer-meta">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <span data-i18n="footer_powered">Powered by AI &bull; Built for a Safer Tomorrow</span>
+    </div>
+  </footer>
+
+  <!-- Firebase Authentication Modal -->
+  <div class="auth-modal-backdrop" id="authModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="auth-modal">
+      <button type="button" class="auth-modal-close" id="authModalClose" aria-label="Close">&times;</button>
+
+      <div class="auth-modal-header">
+        <div class="auth-modal-brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+            <path d="M12 11v4"/>
+          </svg>
+        </div>
+        <h2 class="auth-modal-title" id="authModalTitle">PhishGuard <span class="brand-ai">AI</span></h2>
+        <p class="auth-modal-subtitle" id="authModalSubtitle" data-i18n="auth_subtitle_login">Sign in to your PhishGuard AI account</p>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="auth-tabs" id="authTabs">
+        <button type="button" class="auth-tab active" id="authTabLogin" data-i18n="nav_login">Login</button>
+        <button type="button" class="auth-tab" id="authTabSignup" data-i18n="nav_signup">Sign Up</button>
+      </div>
+
+      <!-- Direct Google (Gmail) Sign-In -->
+      <div class="auth-google-section" id="authGoogleSection">
+        <button type="button" class="auth-google-btn" id="authGoogleBtn">
+          <svg class="auth-google-icon" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span data-i18n="auth_google_btn">Continue with Google (Gmail)</span>
+        </button>
+
+        <div class="auth-divider">
+          <span data-i18n="auth_or_divider">OR</span>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form class="auth-form" id="authLoginForm" novalidate>
+        <div class="auth-alert" id="loginAlert" hidden></div>
+
+        <div class="auth-field">
+          <label class="auth-label" for="loginEmail" data-i18n="auth_email_label">Email Address</label>
+          <input type="email" id="loginEmail" class="auth-input" autocomplete="email" placeholder="you@example.com" data-i18n-placeholder="auth_email_ph" required>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-label" for="loginPassword" data-i18n="auth_password_label">Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="loginPassword" class="auth-input" autocomplete="current-password" placeholder="Enter your password" data-i18n-placeholder="auth_password_ph" required>
+            <button type="button" class="auth-pw-toggle" data-target="loginPassword" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-row-between">
+          <a href="#" class="auth-link" id="authForgotLink" data-i18n="auth_forgot_pw">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="auth-submit-btn" id="loginSubmitBtn" data-i18n="auth_btn_signin">Sign In</button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form class="auth-form" id="authSignupForm" hidden novalidate>
+        <div class="auth-alert" id="signupAlert" hidden></div>
+
+        <div class="auth-field">
+          <label class="auth-label" for="signupName" data-i18n="auth_name_label">Full Name</label>
+          <input type="text" id="signupName" class="auth-input" autocomplete="name" placeholder="Enter your full name" data-i18n-placeholder="auth_name_ph" required>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-label" for="signupEmail" data-i18n="auth_email_label">Email Address</label>
+          <input type="email" id="signupEmail" class="auth-input" autocomplete="email" placeholder="you@example.com" data-i18n-placeholder="auth_email_ph" required>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-label" for="signupPassword" data-i18n="auth_password_label">Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="signupPassword" class="auth-input" autocomplete="new-password" placeholder="At least 6 characters" data-i18n-placeholder="auth_new_pw_ph" required>
+            <button type="button" class="auth-pw-toggle" data-target="signupPassword" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-label" for="signupConfirmPassword" data-i18n="auth_confirm_pw_label">Confirm Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="signupConfirmPassword" class="auth-input" autocomplete="new-password" placeholder="Re-enter your password" data-i18n-placeholder="auth_confirm_pw_ph" required>
+            <button type="button" class="auth-pw-toggle" data-target="signupConfirmPassword" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="auth-submit-btn" id="signupSubmitBtn" data-i18n="auth_btn_create">Create Account</button>
+      </form>
+
+      <!-- Forgot Password Form -->
+      <form class="auth-form" id="authResetForm" hidden novalidate>
+        <div class="auth-alert" id="resetAlert" hidden></div>
+
+        <div class="auth-field">
+          <label class="auth-label" for="resetEmail" data-i18n="auth_email_label">Email Address</label>
+          <input type="email" id="resetEmail" class="auth-input" autocomplete="email" placeholder="you@example.com" data-i18n-placeholder="auth_email_ph" required>
+        </div>
+
+        <button type="submit" class="auth-submit-btn" id="resetSubmitBtn" data-i18n="auth_btn_send_reset">Send Reset Link</button>
+
+        <div style="text-align: center; margin-top: 1rem;">
+          <a href="#" class="auth-link" id="authBackToLogin" data-i18n="auth_back_to_login">&larr; Back to Login</a>
+        </div>
+      </form>
+
+      <div class="auth-modal-footer-note">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        <span data-i18n="auth_secured_by">Secured by Firebase Authentication</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Translation Loading Pill (shown briefly when loading a new Indian language) -->
+  <div class="i18n-loading-badge" id="i18nLoadingBadge" hidden>
+    <span class="auth-btn-spinner"></span>
+    <span id="i18nLoadingText">Translating website...</span>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="auth-toast-container" id="authToastContainer"></div>
+
+  <!-- Multilingual Translation Engine -->
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <!-- Master JavaScript -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <!-- Firebase Email Authentication Module -->
+  <script type="module" src="{{ url_for('static', filename='js/firebase-auth.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
+

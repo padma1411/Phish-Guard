@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Security Dashboard & Analytics | PhishGuard AI{% endblock %}
+
+{% block extra_css %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+  <!-- Dashboard Header -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;" data-i18n="dash_title">Security Dashboard</h1>
+      <p style="color: var(--text-secondary); font-size: 0.95rem;" data-i18n="dash_sub">Real-time analytics and telemetry from actual database records.</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn-analyze" style="padding: 0.65rem 1.4rem; font-size: 0.9rem;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span data-i18n="dash_btn_new">New URL Scan</span>
+    </a>
+  </div>
+
+  <!-- KPI Metric Cards (Real Database Data) -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span data-i18n="dash_total_scans">Total Scans</span>
+        <span class="stat-tag blue" data-i18n="lbl_database">Database</span>
+      </div>
+      <div class="stat-number">{{ stats.total_scans }}</div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="dash_urls_evaluated">URLs evaluated to date</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-header">
+        <span data-i18n="dash_safe_scans">Safe / Legitimate</span>
+        <span class="stat-tag success" data-i18n="risk_low">Low Risk</span>
+      </div>
+      <div class="stat-number" style="color: var(--success);">{{ stats.legitimate_count }}</div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);">
+        {% if stats.total_scans > 0 %}
+          {{ ((stats.legitimate_count / stats.total_scans) * 100)|round(1) }}<span data-i18n="lbl_of_total">% of total</span>
+        {% else %}
+          0%
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-header">
+        <span data-i18n="dash_suspicious_scans">Suspicious</span>
+        <span class="stat-tag warning" data-i18n="risk_elevated">Elevated Risk</span>
+      </div>
+      <div class="stat-number" style="color: var(--warning);">{{ stats.suspicious_count }}</div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);">
+        {% if stats.total_scans > 0 %}
+          {{ ((stats.suspicious_count / stats.total_scans) * 100)|round(1) }}<span data-i18n="lbl_of_total">% of total</span>
+        {% else %}
+          0%
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-header">
+        <span data-i18n="dash_phishing_scans">Phishing Detected</span>
+        <span class="stat-tag danger" data-i18n="risk_high">High Risk</span>
+      </div>
+      <div class="stat-number" style="color: var(--danger);">{{ stats.phishing_count }}</div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);">
+        {% if stats.total_scans > 0 %}
+          {{ ((stats.phishing_count / stats.total_scans) * 100)|round(1) }}<span data-i18n="lbl_of_total">% of total</span>
+        {% else %}
+          0%
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Chart.js Visualizations -->
+  <div class="charts-row">
+    <!-- Donut Chart: Classification Distribution -->
+    <div class="chart-card">
+      <div class="chart-title">
+        <span data-i18n="dash_chart_dist">Classification Distribution</span>
+        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;" data-i18n="lbl_live_agg">Live Aggregation</span>
+      </div>
+      <div style="flex: 1; position: relative; display: flex; align-items: center; justify-content: center;">
+        {% if stats.total_scans > 0 %}
+          <canvas id="classificationChart"></canvas>
+        {% else %}
+          <div style="color: var(--text-muted); font-size: 0.95rem;" data-i18n="dash_no_scans_chart">No scans yet. Run your first scan to see live charts.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Bar Chart: Average Risk Assessment -->
+    <div class="chart-card">
+      <div class="chart-title">
+        <span data-i18n="dash_chart_top">Risk Category Distribution</span>
+        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;" data-i18n="lbl_severity_break">Severity Breakdown</span>
+      </div>
+      <div style="flex: 1; position: relative; display: flex; align-items: center; justify-content: center;">
+        {% if stats.total_scans > 0 %}
+          <canvas id="riskDistributionChart"></canvas>
+        {% else %}
+          <div style="color: var(--text-muted); font-size: 0.95rem;" data-i18n="dash_no_scans_chart">No scans yet. Run your first scan to see live charts.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Scan Activity -->
+  <div class="feature-card" style="padding: 1.75rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+      <h3 style="font-size: 1.15rem; color: var(--text-primary);" data-i18n="dash_table_title">Recent Website Inspections</h3>
+      <a href="{{ url_for('history') }}" style="color: var(--accent-cyan); font-size: 0.88rem; font-weight: 500;" data-i18n="dash_view_all">
+        View All History &rarr;
+      </a>
+    </div>
+
+    {% if stats.recent_scans %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th data-i18n="hist_th_type">Type</th>
+            <th data-i18n="dash_th_url">Website Target URL</th>
+            <th data-i18n="dash_th_class">Classification</th>
+            <th data-i18n="dash_th_risk">Risk Score</th>
+            <th data-i18n="dash_th_time">Timestamp</th>
+            <th data-i18n="dash_th_action">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for scan in stats.recent_scans %}
+            <tr>
+              <td style="white-space: nowrap;">
+                {% if scan.scan_type == 'email' %}
+                  <span class="badge-tag" style="background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.35);" data-i18n="hist_type_email">📧 Email</span>
+                {% elif scan.scan_type == 'qr' %}
+                  <span class="badge-tag" style="background: rgba(168,85,247,0.14); color: #c084fc; border: 1px solid rgba(168,85,247,0.35);" data-i18n="hist_type_qr">📱 QR Scan</span>
+                {% elif scan.scan_type == 'screenshot' %}
+                  <span class="badge-tag" style="background: rgba(56,189,248,0.14); color: var(--accent-cyan); border: 1px solid rgba(56,189,248,0.35);" data-i18n="hist_type_screenshot">📷 Screenshot</span>
+                {% else %}
+                  <span class="badge-tag" style="background: rgba(59,130,246,0.14); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35);" data-i18n="hist_type_url">🌐 URL Scan</span>
+                {% endif %}
+              </td>
+              <td style="font-family: monospace; color: var(--accent-cyan); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                {{ scan.url }}
+              </td>
+              <td>
+                {% if scan.classification == 'Phishing' %}
+                  <span class="badge-tag danger" data-i18n="cls_phishing">Phishing</span>
+                {% elif scan.classification == 'Suspicious' %}
+                  <span class="badge-tag warning" data-i18n="cls_suspicious">Suspicious</span>
+                {% else %}
+                  <span class="badge-tag success" data-i18n="cls_legitimate">Legitimate</span>
+                {% endif %}
+              </td>
+              <td>
+                <strong style="
+                  {% if scan.risk_score >= 71 %}color: var(--danger);
+                  {% elif scan.risk_score >= 31 %}color: var(--warning);
+                  {% else %}color: var(--success);{% endif %}
+                ">
+                  {{ scan.risk_score }} / 100
+                </strong>
+              </td>
+              <td style="color: var(--text-muted); font-size: 0.85rem;">{{ scan.created_at }}</td>
+              <td>
+                <a href="{{ url_for('result', scan_id=scan.id) }}" style="color: var(--accent-cyan); font-weight: 500; font-size: 0.88rem;" data-i18n="lbl_inspect_arrow">
+                  Inspect &rarr;
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div style="text-align: center; padding: 2.5rem; color: var(--text-muted);" data-i18n="dash_no_scans_table">
+        No scans yet. Enter a website URL on the home page to begin detection.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const totalScans = {{ stats.total_scans }};
+  const legitimateCount = {{ stats.legitimate_count }};
+  const suspiciousCount = {{ stats.suspicious_count }};
+  const phishingCount = {{ stats.phishing_count }};
+
+  let classChartInstance = null;
+  let riskChartInstance = null;
+
+  function renderDashboardCharts() {
+    if (totalScans <= 0) return;
+    const t = window.i18nT || ((k, f) => f);
+
+    const ctxClass = document.getElementById('classificationChart')?.getContext('2d');
+    if (ctxClass) {
+      if (classChartInstance) classChartInstance.destroy();
+      classChartInstance = new Chart(ctxClass, {
+        type: 'doughnut',
+        data: {
+          labels: [t('cls_legitimate', 'Legitimate'), t('cls_suspicious', 'Suspicious'), t('cls_phishing', 'Phishing')],
+          datasets: [{
+            data: [legitimateCount, suspiciousCount, phishingCount],
+            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+            borderColor: document.documentElement.getAttribute('data-theme') === 'light' ? '#ffffff' : '#0b1329',
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#94a3b8', font: { family: 'Inter' } }
+            }
+          },
+          cutout: '72%'
+        }
+      });
+    }
+
+    const ctxRisk = document.getElementById('riskDistributionChart')?.getContext('2d');
+    if (ctxRisk) {
+      if (riskChartInstance) riskChartInstance.destroy();
+      riskChartInstance = new Chart(ctxRisk, {
+        type: 'bar',
+        data: {
+          labels: [
+            t('dash_chart_risk_low', 'Low Risk (0-30)'),
+            t('dash_chart_risk_mid', 'Suspicious (31-70)'),
+            t('dash_chart_risk_high', 'High Risk (71-100)')
+          ],
+          datasets: [{
+            label: t('dash_chart_urls_label', 'Inspected URLs'),
+            data: [legitimateCount, suspiciousCount, phishingCount],
+            backgroundColor: ['rgba(16, 185, 129, 0.7)', 'rgba(245, 158, 11, 0.7)', 'rgba(239, 68, 68, 0.7)'],
+            borderColor: ['#10b981', '#f59e0b', '#ef4444'],
+            borderWidth: 1.5,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#64748b', precision: 0 },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            },
+            x: {
+              ticks: { color: '#94a3b8', font: { family: 'Inter' } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', renderDashboardCharts);
+  window.addEventListener('phishguard_language_changed', renderDashboardCharts);
+</script>
+{% endblock %}
+

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}About PhishGuard AI - Academic & Technical Architecture{% endblock %}
+
+{% block content %}
+<div class="result-container">
+  <!-- Page Header -->
+  <div style="text-align: center; max-width: 800px; margin: 0 auto;">
+    <div class="hero-badge" style="margin: 0 auto 1rem auto;" data-i18n="about_badge">About The Project</div>
+    <h1 style="font-size: 2.6rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.75rem;" data-i18n="about_title">
+      AI-Powered Phishing Detection &amp; Explainable Security
+    </h1>
+    <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.6;" data-i18n="about_sub">
+      PhishGuard AI bridges the gap between opaque machine learning classifications and user comprehension by pairing Random Forest URL detection with Generative AI security explanations.
+    </p>
+  </div>
+
+  <!-- Content Sections Grid -->
+  <div style="display: flex; flex-direction: column; gap: 2rem;">
+    <!-- 1. What is Phishing & Motivation -->
+    <div class="feature-card" style="padding: 2.25rem;">
+      <h2 style="font-size: 1.45rem; color: var(--text-primary); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.65rem;">
+        <span style="color: var(--danger);">&#9888;</span> <span data-i18n="about_s1_title">What is Phishing &amp; Why It Matters</span>
+      </h2>
+      <p style="color: var(--text-secondary); line-height: 1.7; margin-bottom: 1rem;" data-i18n="about_s1_p1">
+        Phishing remains the single most pervasive vector for initial cyber breaches worldwide. Attackers deploy deceptive websites mimicking banks, healthcare portals, tech providers, and cloud storage to harvest credentials, session cookies, and payment secrets.
+      </p>
+      <p style="color: var(--text-secondary); line-height: 1.7;" data-i18n="about_s1_p2">
+        Traditional signature-based blocklists struggle to keep pace with modern automated phishing kits that generate short-lived, polymorphic domains within minutes. PhishGuard AI uses passive feature engineering combined with trained Machine Learning to classify threats instantly based on inherent lexical and structural traits.
+      </p>
+    </div>
+
+    <!-- 2. Technical Architecture -->
+    <div class="feature-card" style="padding: 2.25rem;">
+      <h2 style="font-size: 1.45rem; color: var(--text-primary); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.65rem;">
+        <span style="color: var(--accent-cyan);">&#9776;</span> <span data-i18n="about_s2_title">System Architecture &amp; Methodology</span>
+      </h2>
+      <p style="color: var(--text-secondary); line-height: 1.7; margin-bottom: 1.5rem;" data-i18n="about_s2_intro">
+        The PhishGuard AI architecture operates in a five-stage defense-in-depth pipeline:
+      </p>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem;">
+        <div class="about-stage-box">
+          <strong style="color: var(--accent-cyan); display: block; margin-bottom: 0.35rem;" data-i18n="about_st1_title">1. Safe URL Extraction</strong>
+          <span style="font-size: 0.88rem; color: var(--text-secondary);" data-i18n="about_st1_desc">22 lexical, structural, and behavioral features are parsed passively without opening malicious sockets.</span>
+        </div>
+        <div class="about-stage-box">
+          <strong style="color: var(--accent-purple); display: block; margin-bottom: 0.35rem;" data-i18n="about_st2_title">2. Random Forest Model</strong>
+          <span style="font-size: 0.88rem; color: var(--text-secondary);" data-i18n="about_st2_desc">An ensemble of decision trees computes the mathematical phishing probability score based on learned training patterns.</span>
+        </div>
+        <div class="about-stage-box">
+          <strong style="color: var(--success); display: block; margin-bottom: 0.35rem;" data-i18n="about_st3_title">3. Threat Intelligence</strong>
+          <span style="font-size: 0.88rem; color: var(--text-secondary);" data-i18n="about_st3_desc">Corroborates findings with VirusTotal v3 API vendor telemetry whenever configured.</span>
+        </div>
+        <div class="about-stage-box">
+          <strong style="color: var(--accent-blue); display: block; margin-bottom: 0.35rem;" data-i18n="about_st4_title">4. Explainable GenAI</strong>
+          <span style="font-size: 0.88rem; color: var(--text-secondary);" data-i18n="about_st4_desc">Translates raw statistical vectors into clear human explanations and actionable next steps.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Tech Stack & Engineering Details -->
+    <div class="feature-card" style="padding: 2.25rem;">
+      <h2 style="font-size: 1.45rem; color: var(--text-primary); margin-bottom: 1rem;" data-i18n="about_s3_title">Core Technology Stack</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; font-size: 0.9rem;">
+        <div>
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 0.5rem;" data-i18n="about_stack_fe">Frontend Layer</strong>
+          <ul style="color: var(--text-secondary); list-style: none; display: flex; flex-direction: column; gap: 0.35rem;">
+            <li data-i18n="about_fe_1">&bull; Semantic HTML5 &amp; CSS3</li>
+            <li data-i18n="about_fe_2">&bull; Vanilla JavaScript (ES6+)</li>
+            <li data-i18n="about_fe_3">&bull; Chart.js Telemetry</li>
+            <li data-i18n="about_fe_4">&bull; Responsive Grid Layout</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 0.5rem;" data-i18n="about_stack_be">Backend Layer</strong>
+          <ul style="color: var(--text-secondary); list-style: none; display: flex; flex-direction: column; gap: 0.35rem;">
+            <li data-i18n="about_be_1">&bull; Python 3.x &amp; Flask</li>
+            <li data-i18n="about_be_2">&bull; SQLite Embedded DB</li>
+            <li data-i18n="about_be_3">&bull; RESTful JSON Endpoints</li>
+            <li data-i18n="about_be_4">&bull; python-dotenv Security</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 0.5rem;" data-i18n="about_stack_ml">Machine Learning</strong>
+          <ul style="color: var(--text-secondary); list-style: none; display: flex; flex-direction: column; gap: 0.35rem;">
+            <li data-i18n="about_ml_1">&bull; Random Forest Ensemble</li>
+            <li data-i18n="about_ml_2">&bull; Gini Impurity Tree Splits</li>
+            <li data-i18n="about_ml_3">&bull; Feature Importance Engine</li>
+            <li data-i18n="about_ml_4">&bull; Joblib Model Persistence</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 0.5rem;" data-i18n="about_stack_ai">AI &amp; Threat Intel</strong>
+          <ul style="color: var(--text-secondary); list-style: none; display: flex; flex-direction: column; gap: 0.35rem;">
+            <li data-i18n="about_ai_1">&bull; Google Gemini Flash API</li>
+            <li data-i18n="about_ai_2">&bull; VirusTotal v3 REST API</li>
+            <li data-i18n="about_ai_3">&bull; Deterministic Fallback AI</li>
+            <li data-i18n="about_ai_4">&bull; Ethical Prompt Guardrails</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Project Limitations & Ethical Disclaimer -->
+    <div class="feature-card" style="padding: 2.25rem; border-color: rgba(245, 158, 11, 0.3);">
+      <h2 style="font-size: 1.45rem; color: var(--warning); margin-bottom: 0.75rem;" data-i18n="about_s4_title">
+        Project Limitations &amp; Ethical Notice
+      </h2>
+      <p style="color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.75rem;" data-i18n-html="about_s4_p1">
+        <strong>Passive Analysis:</strong> PhishGuard AI analyzes the lexical and structural properties of URLs without executing server-side or downloading remote executables. It is designed to minimize risk to the evaluating system.
+      </p>
+      <p style="color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.75rem;" data-i18n-html="about_s4_p2">
+        <strong>Probabilistic Safety:</strong> No machine learning or heuristic classifier can guarantee 100% detection accuracy. Attackers continuously innovate evasive techniques such as delayed activation and compromised benign subdomains.
+      </p>
+      <p style="color: var(--text-secondary); line-height: 1.7;" data-i18n-html="about_s4_p3">
+        <strong>Ethical Design:</strong> PhishGuard AI never captures credentials, session tokens, or payment details. It is designed strictly for cybersecurity education, proactive defensive inspection, and academic research.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

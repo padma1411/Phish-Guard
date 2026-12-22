@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History & Archive | PhishGuard AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+  <!-- History Header -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;" data-i18n="hist_title">Scan History</h1>
+      <p style="color: var(--text-secondary); font-size: 0.95rem;" data-i18n="hist_sub">Search and filter past website safety assessments.</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn-analyze" style="padding: 0.65rem 1.4rem; font-size: 0.9rem;">
+      <span data-i18n="dash_btn_new">New URL Scan</span>
+    </a>
+  </div>
+
+  <!-- Search & Filter Controls -->
+  <div class="feature-card" style="padding: 1.25rem 1.75rem; display: flex; flex-direction: column; gap: 0.9rem;">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+      <!-- Classification Filter Tabs -->
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;" id="filterButtons">
+        <button class="prompt-chip active" data-filter="all" onclick="setFilter('all')" data-i18n="filter_all">All Scans</button>
+        <button class="prompt-chip" data-filter="legitimate" onclick="setFilter('legitimate')" data-i18n="filter_safe">Safe Only</button>
+        <button class="prompt-chip" data-filter="suspicious" onclick="setFilter('suspicious')" data-i18n="filter_suspicious">Suspicious</button>
+        <button class="prompt-chip" data-filter="phishing" onclick="setFilter('phishing')" data-i18n="filter_phishing">Phishing Detected</button>
+      </div>
+
+      <!-- Search Input -->
+      <div style="display: flex; align-items: center; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 50px; padding: 0.35rem 1rem; width: 320px; max-width: 100%;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted); margin-right: 0.5rem;">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input 
+          type="text" 
+          id="historySearchInput" 
+          placeholder="Filter by domain or URL..." 
+          data-i18n-placeholder="hist_search_ph"
+          style="background: transparent; border: none; color: var(--text-primary); outline: none; width: 100%; font-size: 0.88rem;"
+          oninput="handleSearch(event)"
+        />
+      </div>
+    </div>
+
+    <!-- Scan Type Filter Tabs (All, URL, Email, QR, Screenshot) -->
+    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; border-top: 1px solid var(--border-subtle); padding-top: 0.85rem;" id="typeFilterButtons">
+      <button class="prompt-chip active" data-type="all" onclick="setTypeFilter('all')" data-i18n="hist_type_all">All Types</button>
+      <button class="prompt-chip" data-type="url" onclick="setTypeFilter('url')" data-i18n="hist_type_url">🌐 URL Scan</button>
+      <button class="prompt-chip" data-type="email" onclick="setTypeFilter('email')" data-i18n="hist_type_email">📧 Email</button>
+      <button class="prompt-chip" data-type="qr" onclick="setTypeFilter('qr')" data-i18n="hist_type_qr">📱 QR Scan</button>
+      <button class="prompt-chip" data-type="screenshot" onclick="setTypeFilter('screenshot')" data-i18n="hist_type_screenshot">📷 Screenshot</button>
+    </div>
+  </div>
+
+  <!-- Scans Table -->
+  <div class="feature-card" style="padding: 1.5rem; overflow-x: auto;">
+    <div id="historyTableContainer">
+      <div style="text-align: center; padding: 2rem; color: var(--text-muted);" data-i18n="hist_loading">
+        Loading scan history...
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let currentFilter = "all";
+  let currentType = "all";
+  let currentSearch = "";
+
+  function escapeHistHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function renderTypeBadge(scanType) {
+    const t = window.i18nT || ((k, f) => f);
+    const st = (scanType || "url").toLowerCase();
+    if (st === "email") {
+      return `<span class="badge-tag" style="background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.35);">${t('hist_type_email', '📧 Email')}</span>`;
+    }
+    if (st === "qr") {
+      return `<span class="badge-tag" style="background: rgba(168,85,247,0.14); color: #c084fc; border: 1px solid rgba(168,85,247,0.35);">${t('hist_type_qr', '📱 QR Scan')}</span>`;
+    }
+    if (st === "screenshot") {
+      return `<span class="badge-tag" style="background: rgba(56,189,248,0.14); color: var(--accent-cyan); border: 1px solid rgba(56,189,248,0.35);">${t('hist_type_screenshot', '📷 Screenshot')}</span>`;
+    }
+    return `<span class="badge-tag" style="background: rgba(59,130,246,0.14); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35);">${t('hist_type_url', '🌐 URL Scan')}</span>`;
+  }
+
+  async function loadHistory() {
+    const container = document.getElementById("historyTableContainer");
+    try {
+      let url = `/api/history?limit=100`;
+      if (currentType !== "all") {
+        url += `&scan_type=${encodeURIComponent(currentType)}`;
+      }
+      if (currentFilter !== "all") {
+        url += `&classification=${encodeURIComponent(currentFilter)}`;
+      }
+      if (currentSearch.trim()) {
+        url += `&search=${encodeURIComponent(currentSearch.trim())}`;
+      }
+
+      const res = await fetch(url);
+      const data = await res.json();
+      const scans = data.scans || [];
+
+      const t = window.i18nT || ((k, f) => f);
+      const tCls = window.i18nClass || (c => c);
+
+      if (scans.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+            ${t('hist_empty', 'No website scans found matching your search criteria.')}
+          </div>
+        `;
+        return;
+      }
+
+      let html = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>${t('hist_th_id', 'ID')}</th>
+              <th>${t('hist_th_type', 'Type')}</th>
+              <th>${t('hist_th_url', 'Target URL')}</th>
+              <th>${t('hist_th_class', 'Classification')}</th>
+              <th>${t('hist_th_risk', 'Risk Score')}</th>
+              <th>${t('hist_th_time', 'Date & Time')}</th>
+              <th>${t('hist_th_actions', 'Actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      scans.forEach(s => {
+        let tagClass = s.classification === 'Phishing' ? 'danger' : (s.classification === 'Suspicious' ? 'warning' : 'success');
+        let scoreColor = s.risk_score >= 71 ? 'var(--danger)' : (s.risk_score >= 31 ? 'var(--warning)' : 'var(--success)');
+
+        html += `
+          <tr>
+            <td style="color: var(--text-muted); font-size: 0.85rem;">#${s.id}</td>
+            <td style="white-space: nowrap;">${renderTypeBadge(s.scan_type)}</td>
+            <td title="${escapeHistHtml(s.url)}" style="font-family: monospace; color: var(--accent-cyan); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              ${escapeHistHtml(s.url)}
+            </td>
+            <td><span class="badge-tag ${tagClass}">${tCls(s.classification)}</span></td>
+            <td><strong style="color: ${scoreColor};">${s.risk_score} / 100</strong></td>
+            <td style="color: var(--text-muted); font-size: 0.85rem;">${escapeHistHtml(s.created_at)}</td>
+            <td>
+              <div style="display: flex; gap: 0.75rem;">
+                <a href="/result/${s.id}" style="color: var(--accent-cyan); font-weight: 500; font-size: 0.88rem;">${t('lbl_inspect', 'Inspect')}</a>
+                <a href="/report/${s.id}" style="color: var(--text-secondary); font-size: 0.88rem;">${t('lbl_report', 'Report')}</a>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+
+    } catch (err) {
+      const t = window.i18nT || ((k, f) => f);
+      container.innerHTML = `
+        <div style="text-align: center; padding: 2rem; color: var(--danger);">
+          ${t('hist_error', 'Error loading history from database.')}
+        </div>
+      `;
+    }
+  }
+
+  function setFilter(filter) {
+    currentFilter = filter;
+    document.querySelectorAll("#filterButtons .prompt-chip").forEach(btn => {
+      if (btn.getAttribute("data-filter") === filter) {
+        btn.classList.add("active");
+        btn.style.borderColor = "var(--accent-cyan)";
+        btn.style.color = "var(--accent-cyan)";
+      } else {
+        btn.classList.remove("active");
+        btn.style.borderColor = "var(--border-subtle)";
+        btn.style.color = "var(--text-secondary)";
+      }
+    });
+    loadHistory();
+  }
+
+  function setTypeFilter(scanType) {
+    currentType = scanType;
+    document.querySelectorAll("#typeFilterButtons .prompt-chip").forEach(btn => {
+      if (btn.getAttribute("data-type") === scanType) {
+        btn.classList.add("active");
+        btn.style.borderColor = "var(--accent-cyan)";
+        btn.style.color = "var(--accent-cyan)";
+      } else {
+        btn.classList.remove("active");
+        btn.style.borderColor = "var(--border-subtle)";
+        btn.style.color = "var(--text-secondary)";
+      }
+    });
+    loadHistory();
+  }
+
+  let searchTimeout;
+  function handleSearch(e) {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+      currentSearch = e.target.value;
+      loadHistory();
+    }, 300);
+  }
+
+  document.addEventListener("DOMContentLoaded", loadHistory);
+  window.addEventListener("phishguard_language_changed", loadHistory);
+</script>
+{% endblock %}
+

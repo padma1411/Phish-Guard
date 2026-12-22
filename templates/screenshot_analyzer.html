@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Website Screenshot Analyzer - PhishGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-container" style="max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.5rem;">
+  
+  <!-- Header -->
+  <div style="text-align: center; margin-bottom: 2.5rem;">
+    <div class="cyber-badge" style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+      <span data-i18n="screen_tag">Visual Threat Intelligence</span>
+    </div>
+    <h1 style="font-size: 2.3rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.6rem;" data-i18n="screen_title">
+      Website Screenshot Analyzer
+    </h1>
+    <p style="color: var(--text-secondary); max-width: 680px; margin: 0 auto; font-size: 1rem; line-height: 1.6;" data-i18n="screen_sub">
+      Inspect website interface captures for visual cues of deception—such as spoofed login fields, counterfeit brand badges, and deceptive urgency warnings.
+    </p>
+  </div>
+
+  <div class="row" style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1.8rem; align-items: start;">
+    
+    <!-- Upload Form Card -->
+    <div class="glass-card" style="padding: 2rem;">
+      <h2 style="font-size: 1.2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 1.2rem;" data-i18n="screen_inspect_title">
+        Upload Page Screenshot
+      </h2>
+
+      <!-- Drag & Drop Zone -->
+      <div id="dropZone" style="border: 2px dashed var(--border-color); border-radius: 12px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; transition: all 0.25s ease; background: rgba(0,0,0,0.15); margin-bottom: 1.2rem;">
+        <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp" style="display: none;">
+        
+        <div id="dropZonePrompt">
+          <div style="width: 52px; height: 52px; border-radius: 50%; background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; color: var(--accent-cyan);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.3rem;" data-i18n="screen_drop_title">
+            Click to upload or drag & drop screenshot
+          </div>
+          <div style="font-size: 0.82rem; color: var(--text-secondary);" data-i18n="screen_drop_sub">
+            Supports PNG, JPEG, WEBP (Max 5MB)
+          </div>
+        </div>
+
+        <!-- Preview Image Container (Hidden Initially) -->
+        <div id="previewContainer" style="display: none;">
+          <img id="imagePreview" src="" alt="Screenshot Preview" style="max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid var(--border-color); object-fit: contain;">
+          <div style="margin-top: 0.8rem; display: flex; justify-content: center; gap: 0.8rem;">
+            <button type="button" id="btnRemoveImage" data-i18n="screen_clear_image" style="font-size: 0.8rem; padding: 0.35rem 0.85rem; border-radius: 6px; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); cursor: pointer;">
+              Remove Image
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Target URL -->
+      <div style="margin-bottom: 1.5rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.4rem;" data-i18n="screen_url_label">
+          Associated Website URL (Optional)
+        </label>
+        <input type="text" id="associatedUrl" class="form-input" placeholder="e.g. https://suspicious-portal.top/login" data-i18n-placeholder="screen_url_ph" style="width: 100%; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-primary);">
+      </div>
+
+      <!-- Submit Button -->
+      <button type="button" id="btnAnalyzeScreenshot" class="glow-button" style="width: 100%; padding: 0.95rem; font-size: 1rem; font-weight: 700; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 0.6rem; cursor: pointer;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span id="btnScreenshotText" data-i18n="btn_analyze_screen">Analyze Screenshot</span>
+      </button>
+
+      <!-- Architecture Disclaimer Badge -->
+      <div style="margin-top: 1.2rem; padding: 0.75rem 1rem; border-radius: 8px; background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.2); font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;" data-i18n-html="screen_note_html">
+        <strong style="color: var(--accent-cyan);">Note:</strong> Screenshot inspection acts as an auxiliary computer vision layer. Final threat determinations always combine URL lexical heuristics and threat intelligence.
+      </div>
+    </div>
+
+    <!-- Educational Sidebar -->
+    <div style="display: flex; flex-direction: column; gap: 1.2rem;">
+      <div class="glass-card" style="padding: 1.8rem;">
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #8b5cf6;">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span data-i18n="screen_why_title">Visual Phishing Signatures</span>
+        </h3>
+        <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.88rem; color: var(--text-secondary);">
+          <li style="display: flex; gap: 0.6rem; align-items: flex-start;">
+            <span style="color: #ef4444; font-weight: bold;">🖼️</span>
+            <span data-i18n-html="screen_sig_1"><strong>Spoofed Logos:</strong> Pixelated, stretched, or outdated corporate emblems placed on non-official hosts.</span>
+          </li>
+          <li style="display: flex; gap: 0.6rem; align-items: flex-start;">
+            <span style="color: #f59e0b; font-weight: bold;">⚠️</span>
+            <span data-i18n-html="screen_sig_2"><strong>Urgent Security Modals:</strong> Fake popups claiming "System infected with 5 viruses - call support immediately".</span>
+          </li>
+          <li style="display: flex; gap: 0.6rem; align-items: flex-start;">
+            <span style="color: #3b82f6; font-weight: bold;">💳</span>
+            <span data-i18n-html="screen_sig_3"><strong>Isolated Credit Card Forms:</strong> Pages requiring CVV and full card numbers without standard merchant checkout flows.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="glass-card" style="padding: 1.5rem; border-left: 3px solid #8b5cf6;">
+        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.4rem;" data-i18n="screen_genai_title">
+          GenAI Vision Integration
+        </h4>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin: 0;" data-i18n="screen_why_desc">
+          PhishGuard utilizes Gemini 1.5 Flash Vision capabilities (or deterministic visual heuristic modules) to safely analyze layout geometry without executing untrusted client-side JavaScript.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Analysis Results Section (Populated Dynamically) -->
+  <div id="screenshotResultArea" style="display: none; margin-top: 2.5rem;">
+    <!-- Filled via static/js/screenshot_analyzer.js -->
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/screenshot_analyzer.js') }}"></script>
+{% endblock %}
+
