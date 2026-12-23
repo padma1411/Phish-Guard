@@ -226,7 +226,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div style="margin-top: 1.5rem;">
           <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.6rem;">${t("lbl_actionable_guidance", "Actionable Guidance:")}</h4>
           <ul style="margin: 0; padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.6;">
-            ${data.recommendations.map(r => `<li>${escapeHtml(r)}</li>`).join("")}
+            ${data.recommendations.map(r => `<li data-i18n-dynamic="text">${escapeHtml(r)}</li>`).join("")}
           </ul>
         </div>
       `;
@@ -264,7 +264,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         ${brandWarningHtml}
 
-        <p style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; margin-top: 1rem; margin-bottom: 1rem;">
+        <p style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; margin-top: 1rem; margin-bottom: 1rem;" data-i18n-dynamic="text">
           ${escapeHtml(data.ai_explanation || data.summary || t("qr_complete", "Security analysis complete."))}
         </p>
 
@@ -274,6 +274,9 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
 
     qrResultArea.style.display = "block";
+    if (typeof window.translateDynamicDOM === "function") {
+      window.translateDynamicDOM(localStorage.getItem("phishguard_lang") || "en");
+    }
     qrResultArea.scrollIntoView({ behavior: "smooth" });
   }
 

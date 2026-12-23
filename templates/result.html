@@ -121,7 +121,7 @@
       <span class="ai-provider-badge" data-i18n="res_ai_badge">Explainable Security AI</span>
     </div>
 
-    <div class="ai-content">
+    <div class="ai-content" data-i18n-dynamic="html">
       {{ scan.ai_explanation|replace('\n', '<br>')|safe }}
     </div>
 
@@ -133,7 +133,7 @@
           {% for rec in scan.recommendations_list %}
             <li style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.92rem; color: var(--text-secondary);">
               <span style="color: var(--accent-cyan); font-weight: bold;">&#10148;</span>
-              <span>{{ rec }}</span>
+              <span data-i18n-dynamic="text">{{ rec }}</span>
             </li>
           {% endfor %}
         </ul>
@@ -195,7 +195,7 @@
       {% if scan.features.visual_indicators %}
         <ul style="margin: 1rem 0 0 1.2rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.7;">
           {% for ind in scan.features.visual_indicators %}
-            <li>{{ ind }}</li>
+            <li data-i18n-dynamic="text">{{ ind }}</li>
           {% endfor %}
         </ul>
       {% endif %}
@@ -282,7 +282,7 @@
       <!-- Threat Intel Card -->
       <div class="feature-card" style="padding: 1.75rem;">
         <h3 style="font-size: 1.15rem; color: var(--text-primary); margin-bottom: 0.75rem;" data-i18n="res_threat_intel_title">Threat Intelligence</h3>
-        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem;">
+        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem;" data-i18n-dynamic="text">
           {{ scan.threat_intelligence.message }}
         </p>
         <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.88rem;">
@@ -292,7 +292,7 @@
           </div>
           <div style="display: flex; justify-content: space-between;">
             <span style="color: var(--text-muted);" data-i18n="lbl_reputation">Reputation</span>
-            <span style="color: {% if scan.threat_intelligence.malicious_count > 0 %}var(--danger){% else %}var(--success){% endif %}; font-weight: 600;">
+            <span style="color: {% if scan.threat_intelligence.malicious_count > 0 %}var(--danger){% else %}var(--success){% endif %}; font-weight: 600;" data-i18n-dynamic="text">
               {{ scan.threat_intelligence.reputation }}
             </span>
           </div>

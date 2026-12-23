@@ -6,6 +6,7 @@ passing targets into the core ML and GenAI detection pipeline.
 
 from typing import Dict, Any
 from services.url_analyzer import analyze_url_pipeline, validate_url
+from services.translation_service import normalize_lang, translate_batch
 from database.database import save_scan
 
 
@@ -50,6 +51,17 @@ def analyze_qr_code(qr_content: str = "", language: str = "en") -> Dict[str, Any
             recommendations=recommendations,
             scan_type="qr"
         )
+        language = normalize_lang(language)
+        if language != "en":
+            tr_payload = {"summary": summary}
+            for i, rec in enumerate(recommendations):
+                tr_payload[f"rec_{i}"] = rec
+            tr = translate_batch(tr_payload, language, use_cache=False)
+            tmap = tr.get("translations") or {}
+            if tr.get("translated_count", 0) > 0:
+                summary = tmap.get("summary", summary)
+                recommendations = [tmap.get(f"rec_{i}", r) for i, r in enumerate(recommendations)]
+
         return {
             "success": True,
             "scan_id": scan_id,
@@ -60,7 +72,8 @@ def analyze_qr_code(qr_content: str = "", language: str = "en") -> Dict[str, Any
             "risk_score": 0,
             "risk_level": "Informational",
             "summary": summary,
-            "recommendations": recommendations
+            "recommendations": recommendations,
+            "language": language
         }
 
     # Execute full PhishGuard AI analysis on the extracted URL and store directly as scan_type='qr'

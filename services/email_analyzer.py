@@ -8,6 +8,7 @@ import re
 from typing import Dict, Any, List
 from services.url_analyzer import analyze_url_pipeline
 from services.genai_service import generate_security_explanation
+from services.translation_service import normalize_lang, translate_batch
 from database.database import save_scan
 
 # Social Engineering & Phishing Vector Lexicons
@@ -256,6 +257,28 @@ def analyze_email_text(
         scan_type="email"
     )
 
+    language = normalize_lang(language)
+    if language != "en":
+        tr_payload = {"summary": summary_text}
+        for i, fl in enumerate(detected_flags):
+            tr_payload[f"fc_{i}"] = fl["category"]
+            tr_payload[f"fd_{i}"] = fl["detail"]
+        for i, rec in enumerate(recommendations):
+            tr_payload[f"rec_{i}"] = rec
+        tr = translate_batch(tr_payload, language, use_cache=False)
+        tmap = tr.get("translations") or {}
+        if tr.get("translated_count", 0) > 0:
+            summary_text = tmap.get("summary", summary_text)
+            detected_flags = [
+                {
+                    **fl,
+                    "category": tmap.get(f"fc_{i}", fl["category"]),
+                    "detail": tmap.get(f"fd_{i}", fl["detail"]),
+                }
+                for i, fl in enumerate(detected_flags)
+            ]
+            recommendations = [tmap.get(f"rec_{i}", r) for i, r in enumerate(recommendations)]
+
     return {
         "success": True,
         "scan_id": scan_id,
@@ -271,5 +294,6 @@ def analyze_email_text(
         "extracted_urls": url_evaluations,
         "urls_count": len(url_evaluations),
         "recommendations": recommendations,
-        "summary": summary_text
+        "summary": summary_text,
+        "language": language
     }

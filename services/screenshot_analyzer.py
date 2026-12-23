@@ -9,6 +9,7 @@ import base64
 import requests
 from dotenv import load_dotenv
 from database.database import save_scan
+from services.translation_service import SUPPORTED_LANGUAGES, normalize_lang, translate_batch
 
 load_dotenv()
 
@@ -76,6 +77,13 @@ def analyze_screenshot(
         image_base64 = base64.b64encode(image_bytes).decode("utf-8")
 
     api_key = os.getenv("GENAI_API_KEY", "").strip()
+    language = normalize_lang(language)
+    lang_meta = SUPPORTED_LANGUAGES[language]
+    lang_note = (
+        "Respond in English."
+        if language == "en"
+        else f"Write visual_indicators, explanation, and recommendations in {lang_meta['name']} ({lang_meta['native']}). Keep risk_level as one of: \"Low Risk\", \"Suspicious\", \"High Risk\"."
+    )
 
     # If Gemini API key is configured, use Gemini 1.5 Flash Vision
     if api_key and api_key != "your_gemini_api_key_here":
@@ -90,6 +98,7 @@ def analyze_screenshot(
                 "3. Brand impersonation / spoofed logos.\n"
                 "4. Fake payment forms or card inputs.\n"
                 "5. Misaligned design or amateur layout.\n\n"
+                f"LANGUAGE: {lang_note}\n\n"
                 "Provide a JSON response with keys:\n"
                 "- \"risk_level\": \"Low Risk\" | \"Suspicious\" | \"High Risk\"\n"
                 "- \"risk_score\": integer 0 to 100\n"
@@ -156,8 +165,22 @@ def analyze_screenshot(
         ],
         "provider": "PhishGuard Visual Heuristic Engine (Auxiliary Mode)",
         "disclaimer": "Screenshot analysis is an auxiliary signal and cannot establish website safety by itself.",
-        "scan_type": "screenshot"
+        "scan_type": "screenshot",
+        "language": language
     }
+    if language != "en":
+        tr_payload = {"explanation": fallback["explanation"]}
+        for i, ind in enumerate(fallback["visual_indicators"]):
+            tr_payload[f"ind_{i}"] = ind
+        for i, rec in enumerate(fallback["recommendations"]):
+            tr_payload[f"rec_{i}"] = rec
+        tr = translate_batch(tr_payload, language, use_cache=False)
+        tmap = tr.get("translations") or {}
+        if tr.get("translated_count", 0) > 0:
+            fallback["explanation"] = tmap.get("explanation", fallback["explanation"])
+            fallback["visual_indicators"] = [tmap.get(f"ind_{i}", x) for i, x in enumerate(fallback["visual_indicators"])]
+            fallback["recommendations"] = [tmap.get(f"rec_{i}", x) for i, x in enumerate(fallback["recommendations"])]
+
     fallback["scan_id"] = _save_screenshot_result(fallback, associated_url=associated_url)
     return fallback
 

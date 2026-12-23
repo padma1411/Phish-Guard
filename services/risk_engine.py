@@ -7,9 +7,16 @@ and threat intelligence into a transparent 0-100 risk score.
 from typing import Dict, Any
 
 
+# Weighted risk contribution ceiling for typosquatting signals.
+# Intentionally capped below the 71-point phishing threshold so similarity alone
+# elevates risk for review without automatically declaring every similar domain phishing.
+TYPOSQUATTING_MAX_WEIGHT = 25.0
+
+
 def calculate_risk_score(
     ml_result: Dict[str, Any],
-    threat_intel: Dict[str, Any] = None
+    threat_intel: Dict[str, Any] = None,
+    typosquatting: Dict[str, Any] = None
 ) -> Dict[str, Any]:
     """
     Computes transparent risk score between 0 and 100.
@@ -91,7 +98,29 @@ def calculate_risk_score(
             "detail": f"High subdomain nesting count ({subdomains})"
         })
 
-    # 3. Threat Intelligence Contribution (0 to 25 points)
+    # 3. Typosquatting Signal Contribution (0 to TYPOSQUATTING_MAX_WEIGHT = 25 points)
+    # Weighted contribution prevents false accusations while clearly surfacing look-alike risk.
+    typo_points = 0.0
+    if typosquatting and typosquatting.get("detected"):
+        sim = int(typosquatting.get("similarity_score", 0) or 0)
+        conf = (typosquatting.get("confidence") or "").lower()
+        if conf == "high" or sim >= 90:
+            typo_points = TYPOSQUATTING_MAX_WEIGHT  # 25.0 pts
+        elif conf == "medium" or sim >= 80:
+            typo_points = 18.0
+        else:
+            typo_points = 12.0
+
+        score_components.append({
+            "factor": "Potential Typosquatting",
+            "points": typo_points,
+            "detail": (
+                f"{typosquatting.get('attack_type') or 'Look-alike domain'} resembling "
+                f"{typosquatting.get('possible_legitimate_domain')} ({sim}% similarity)"
+            )
+        })
+
+    # 4. Threat Intelligence Contribution (0 to 25 points)
     threat_points = 0.0
     if threat_intel and threat_intel.get("status") == "available":
         malicious_votes = threat_intel.get("malicious_count", 0)
@@ -113,10 +142,16 @@ def calculate_risk_score(
             })
 
     # Calculate Total Score
-    total_raw_score = ml_contribution + heuristic_points + threat_points
+    total_raw_score = ml_contribution + heuristic_points + typo_points + threat_points
     
-    # Clean benign bonus: if ML says 0% and no malicious keywords or IP
-    if ml_prob < 0.05 and kw_count == 0 and features.get("has_ip", 0) == 0 and features.get("has_https", 0) == 1:
+    # Clean benign bonus: if ML says ~0%, no keywords/IP, HTTPS enabled, and no typosquatting
+    if (
+        ml_prob < 0.05
+        and kw_count == 0
+        and features.get("has_ip", 0) == 0
+        and features.get("has_https", 0) == 1
+        and typo_points == 0.0
+    ):
         total_score = min(total_raw_score, 12.0)
     else:
         total_score = min(100.0, max(0.0, total_raw_score))

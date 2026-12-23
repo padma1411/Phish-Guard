@@ -11,6 +11,8 @@ from ml.predict import predict_url
 from services.risk_engine import calculate_risk_score
 from services.threat_intelligence import check_threat_intelligence
 from services.brand_analyzer import detect_brand_impersonation
+from services.typosquatting_detector import detect_typosquatting
+from services.safe_browsing import generate_safe_browsing_recommendations, get_default_safe_recommendations
 from services.redirect_analyzer import analyze_redirect_chain
 from services.genai_service import generate_security_explanation
 from database.database import save_scan
@@ -59,14 +61,42 @@ def analyze_url_pipeline(raw_url: str, language: str = "en", scan_type: str = "u
     features = extract_features(validated_url)
     indicators = extract_security_indicators(validated_url, features)
 
-    # 2. Brand Impersonation & Redirect Chain
-    brand_intel = detect_brand_impersonation(validated_url)
+    # 2. Brand Impersonation, Typosquatting & Redirect Chain (fault-isolated)
+    try:
+        brand_intel = detect_brand_impersonation(validated_url)
+    except Exception:
+        brand_intel = {"is_impersonation": False, "target_brand": None, "confidence": "None", "evidence": "", "official_domain": None}
+
     if brand_intel.get("is_impersonation"):
         indicators.append(
             f"Brand Impersonation: Target brand '{brand_intel.get('target_brand')}' detected in deceptive context"
         )
 
-    redirect_intel = analyze_redirect_chain(validated_url)
+    try:
+        typosquatting = detect_typosquatting(validated_url)
+    except Exception:
+        typosquatting = {
+            "detected": False,
+            "entered_domain": "",
+            "possible_legitimate_domain": None,
+            "target_brand": None,
+            "similarity_score": 0,
+            "attack_type": None,
+            "reason": "Typosquatting analysis unavailable; normal phishing analysis continued.",
+            "confidence": "None",
+        }
+
+    if typosquatting.get("detected"):
+        indicators.append(
+            f"Potential Typosquatting: {typosquatting.get('attack_type')} resembling "
+            f"'{typosquatting.get('possible_legitimate_domain')}' ({typosquatting.get('similarity_score')}% similarity)"
+        )
+
+    try:
+        redirect_intel = analyze_redirect_chain(validated_url)
+    except Exception:
+        redirect_intel = {"redirect_count": 0, "final_url": validated_url}
+
     if redirect_intel.get("redirect_count", 0) > 0:
         indicators.append(
             f"HTTP Redirects: Found {redirect_intel['redirect_count']} redirect hop(s) forwarding to '{redirect_intel.get('final_url')}'"
@@ -83,25 +113,50 @@ def analyze_url_pipeline(raw_url: str, language: str = "en", scan_type: str = "u
         ml_result["label"] = "Phishing"
         ml_result["confidence"] = "High"
 
-    # 4. Threat Intelligence
-    threat_intel = check_threat_intelligence(validated_url)
+    # 4. Threat Intelligence (fault-isolated)
+    try:
+        threat_intel = check_threat_intelligence(validated_url)
+    except Exception:
+        threat_intel = {
+            "status": "unavailable",
+            "provider": "VirusTotal (Unavailable)",
+            "reputation": "Unchecked",
+            "malicious_count": 0,
+            "suspicious_count": 0,
+            "message": "Threat intelligence temporarily unavailable; evaluation relied on ML and lexical checks."
+        }
 
-    # 5. Composite Risk Engine
-    risk_assessment = calculate_risk_score(ml_result, threat_intel)
+    # 5. Composite Risk Engine (includes weighted typosquatting contribution)
+    risk_assessment = calculate_risk_score(ml_result, threat_intel, typosquatting=typosquatting)
     risk_score = risk_assessment["risk_score"]
     classification = risk_assessment["classification"]
 
-    # Adjust risk score upward if brand impersonation is flagged
-    if brand_intel.get("is_impersonation") and risk_score < 75:
-        risk_score = min(100, risk_score + 25)
+    # Adjust risk score upward only if explicit brand impersonation is flagged
+    if brand_intel.get("is_impersonation") and risk_score < 75 and not typosquatting.get("detected"):
+        risk_score = min(100, risk_score + 20)
         risk_assessment["risk_score"] = risk_score
-        if risk_score >= 70:
+        if risk_score >= 71:
             classification = "Phishing"
             risk_assessment["classification"] = "Phishing"
             risk_assessment["risk_level"] = "High Risk"
             risk_assessment["color_class"] = "danger"
 
-    # 6. Generative AI Security Explanation
+    # 6. Dynamic Safe Browsing Recommendations (fault-isolated)
+    try:
+        safe_browsing = generate_safe_browsing_recommendations(
+            url=validated_url,
+            classification=classification,
+            risk_score=risk_score,
+            features=features,
+            typosquatting=typosquatting,
+            redirect_intel=redirect_intel,
+            threat_intel=threat_intel,
+            indicators=indicators,
+        )
+    except Exception:
+        safe_browsing = get_default_safe_recommendations()
+
+    # 7. Generative AI Security Explanation
     genai_result = generate_security_explanation(
         url=validated_url,
         classification=classification,
@@ -113,7 +168,7 @@ def analyze_url_pipeline(raw_url: str, language: str = "en", scan_type: str = "u
         language=language
     )
 
-    # 7. Save in SQLite Database (when enabled)
+    # 8. Save in SQLite Database (when enabled)
     scan_id = None
     if save_to_db:
         scan_id = save_scan(
@@ -126,7 +181,10 @@ def analyze_url_pipeline(raw_url: str, language: str = "en", scan_type: str = "u
             threat_intelligence=threat_intel,
             ai_explanation=genai_result.get("explanation", ""),
             recommendations=genai_result.get("recommendations", []),
-            scan_type=scan_type
+            scan_type=scan_type,
+            typosquatting_detected=bool(typosquatting.get("detected", False)),
+            typosquatting_details=typosquatting,
+            safe_recommendations=safe_browsing,
         )
 
     return {
@@ -145,8 +203,10 @@ def analyze_url_pipeline(raw_url: str, language: str = "en", scan_type: str = "u
         "features": features,
         "indicators": indicators,
         "brand_impersonation": brand_intel,
+        "typosquatting": typosquatting,
         "redirect_analysis": redirect_intel,
         "threat_intelligence": threat_intel,
+        "safe_browsing": safe_browsing,
         "ai_explanation": genai_result.get("explanation", ""),
         "ai_summary": genai_result.get("summary", ""),
         "key_signals": genai_result.get("key_signals", []),

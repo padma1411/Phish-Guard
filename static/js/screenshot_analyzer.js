@@ -170,7 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
             ${data.visual_indicators.map(ind => `
               <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.8rem; background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25); color: var(--accent-cyan);">
-                👁️ ${escapeHtml(ind)}
+                👁️ <span data-i18n-dynamic="text">${escapeHtml(ind)}</span>
               </span>
             `).join("")}
           </div>
@@ -184,7 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div style="margin-top: 1.5rem;">
           <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.6rem;">${t("lbl_actionable_guidance", "Actionable Guidance:")}</h4>
           <ul style="margin: 0; padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.6;">
-            ${data.recommendations.map(r => `<li>${escapeHtml(r)}</li>`).join("")}
+            ${data.recommendations.map(r => `<li data-i18n-dynamic="text">${escapeHtml(r)}</li>`).join("")}
           </ul>
         </div>
       `;
@@ -220,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
         </div>
 
-        <p style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 1rem;">
+        <p style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 1rem;" data-i18n-dynamic="text">
           ${escapeHtml(data.explanation || "")}
         </p>
 
@@ -231,6 +231,9 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
 
     resultArea.style.display = "block";
+    if (typeof window.translateDynamicDOM === "function") {
+      window.translateDynamicDOM(localStorage.getItem("phishguard_lang") || "en");
+    }
     resultArea.scrollIntoView({ behavior: "smooth" });
   }
 

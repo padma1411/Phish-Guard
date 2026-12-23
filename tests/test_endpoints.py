@@ -251,8 +251,45 @@ def run_all_tests():
     assert res_logout.status_code == 200
     print("  [PASS] /api/auth/logout -> 200 OK")
 
+    # 16. Test All 22 Indian Scheduled Languages + English Support
+    print("\n[*] Testing All Indian Languages Registry & Translation API:")
+    res_langs = client.get("/api/languages")
+    assert res_langs.status_code == 200
+    langs_data = json.loads(res_langs.data)
+    assert langs_data["count"] == 23, f"Expected 23 languages, got {langs_data['count']}"
+    codes = {item["code"] for item in langs_data["languages"]}
+    expected_codes = {
+        "en", "hi", "te", "ta", "bn", "mr", "gu", "kn", "ml", "pa", "or",
+        "as", "ur", "sa", "ne", "kok", "mai", "doi", "brx", "ks", "mni", "sat", "sd"
+    }
+    assert expected_codes.issubset(codes), f"Missing languages: {expected_codes - codes}"
+    rtl_codes = {item["code"] for item in langs_data["languages"] if item.get("rtl")}
+    assert {"ur", "ks", "sd"}.issubset(rtl_codes), "Expected RTL flag for ur, ks, sd"
+    print("  [PASS] /api/languages returned all 23 languages (EN + 22 Scheduled Indian Languages, RTL verified)")
+
+    # Verify all 23 language <option> tags appear in navbar dropdown
+    for code in expected_codes:
+        assert f'value="{code}"' in html, f"Language option '{code}' missing from dropdown on /"
+    print("  [PASS] All 23 language options rendered in navbar dropdown")
+
+    # Verify /api/translate validation & English passthrough
+    assert client.post("/api/translate", json={"language": "zz", "strings": {"a": "Hi"}}).status_code == 400
+    assert client.post("/api/translate", json={"language": "ta", "strings": {}}).status_code == 400
+    res_tr_en = client.post("/api/translate", json={"language": "en", "strings": {"nav_home": "Home"}})
+    assert res_tr_en.status_code == 200
+    tr_en_data = json.loads(res_tr_en.data)
+    assert tr_en_data["translations"]["nav_home"] == "Home" and tr_en_data["source"] == "native"
+    print("  [PASS] /api/translate validation & EN passthrough verified")
+
+    # Verify /api/chat and /api/analyze accept arbitrary Indian language codes without error
+    res_chat_ta = client.post("/api/chat", json={"message": "What is phishing?", "language": "ta"})
+    assert res_chat_ta.status_code == 200 and json.loads(res_chat_ta.data)["language"] == "ta"
+    res_scan_bn = client.post("/api/analyze", json={"url": "https://google.com", "language": "bn"})
+    assert res_scan_bn.status_code == 200 and json.loads(res_scan_bn.data)["language"] == "bn"
+    print("  [PASS] /api/chat (ta) & /api/analyze (bn) accept all Indian language codes cleanly")
+
     print("\n" + "=" * 60)
-    print(" [✓] ALL 15 TEST SUITES COMPLETED SUCCESSFULLY!")
+    print(" [✓] ALL 16 TEST SUITES COMPLETED SUCCESSFULLY!")
     print("=" * 60)
 
 if __name__ == "__main__":

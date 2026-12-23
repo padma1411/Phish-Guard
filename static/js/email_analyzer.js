@@ -153,10 +153,10 @@ The GitHub Team`;
             ${data.flags.map(f => `
               <div class="trap-flag-card" style="border-left: 3px solid ${f.severity === 'high' ? (isLight ? '#dc2626' : '#ef4444') : (isLight ? '#b45309' : '#f59e0b')};">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <strong style="color: var(--text-primary); font-size: 0.9rem;">${escapeHtml(f.category)}</strong>
+                  <strong style="color: var(--text-primary); font-size: 0.9rem;" data-i18n-dynamic="text">${escapeHtml(f.category)}</strong>
                   <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: ${f.severity === 'high' ? (isLight ? '#dc2626' : '#ef4444') : (isLight ? '#b45309' : '#f59e0b')};">${escapeHtml(f.severity)}</span>
                 </div>
-                <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">${escapeHtml(f.detail)}</div>
+                <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;" data-i18n-dynamic="text">${escapeHtml(f.detail)}</div>
               </div>
             `).join("")}
           </div>
@@ -206,7 +206,7 @@ The GitHub Team`;
         <div style="margin-top: 1.5rem;">
           <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.6rem;">${t("lbl_actionable_guidance", "Actionable Guidance:")}</h4>
           <ul style="margin: 0; padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.6;">
-            ${data.recommendations.map(r => `<li>${escapeHtml(r)}</li>`).join("")}
+            ${data.recommendations.map(r => `<li data-i18n-dynamic="text">${escapeHtml(r)}</li>`).join("")}
           </ul>
         </div>
       `;
@@ -245,7 +245,7 @@ The GitHub Team`;
           </div>
         </div>
 
-        <p style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 1rem;">
+        <p style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; margin-bottom: 1rem;" data-i18n-dynamic="text">
           ${escapeHtml(data.explanation || data.summary || "")}
         </p>
 
@@ -257,6 +257,9 @@ The GitHub Team`;
     `;
 
     resultArea.style.display = "block";
+    if (typeof window.translateDynamicDOM === "function") {
+      window.translateDynamicDOM(localStorage.getItem("phishguard_lang") || "en");
+    }
     resultArea.scrollIntoView({ behavior: "smooth" });
 
     // Attach listeners to extracted URL scan buttons

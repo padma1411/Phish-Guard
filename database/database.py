@@ -38,14 +38,26 @@ def init_db():
                 threat_intelligence_json TEXT,
                 ai_explanation TEXT,
                 recommendations TEXT,
+                typosquatting_detected INTEGER NOT NULL DEFAULT 0,
+                typosquatting_details TEXT,
+                safe_recommendations TEXT,
+                incident_response_started INTEGER NOT NULL DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
-        # Safe auto-migration for existing databases created before scan_type existed
+        # Safe auto-migrations for existing databases
         cursor.execute("PRAGMA table_info(scans)")
         columns = {row["name"] for row in cursor.fetchall()}
-        if "scan_type" not in columns:
-            cursor.execute("ALTER TABLE scans ADD COLUMN scan_type TEXT NOT NULL DEFAULT 'url'")
+        migrations = [
+            ("scan_type", "ALTER TABLE scans ADD COLUMN scan_type TEXT NOT NULL DEFAULT 'url'"),
+            ("typosquatting_detected", "ALTER TABLE scans ADD COLUMN typosquatting_detected INTEGER NOT NULL DEFAULT 0"),
+            ("typosquatting_details", "ALTER TABLE scans ADD COLUMN typosquatting_details TEXT"),
+            ("safe_recommendations", "ALTER TABLE scans ADD COLUMN safe_recommendations TEXT"),
+            ("incident_response_started", "ALTER TABLE scans ADD COLUMN incident_response_started INTEGER NOT NULL DEFAULT 0"),
+        ]
+        for col_name, ddl in migrations:
+            if col_name not in columns:
+                cursor.execute(ddl)
 
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_scans_created ON scans(created_at DESC)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_scans_classification ON scans(classification)")
@@ -63,7 +75,10 @@ def save_scan(
     threat_intelligence: dict,
     ai_explanation: str,
     recommendations: list,
-    scan_type: str = "url"
+    scan_type: str = "url",
+    typosquatting_detected: bool = False,
+    typosquatting_details: dict = None,
+    safe_recommendations: dict = None
 ) -> int:
     """Inserts a new scan record (url, email, qr, or screenshot) and returns the created scan ID."""
     clean_type = (scan_type or "url").strip().lower()
@@ -76,8 +91,10 @@ def save_scan(
             INSERT INTO scans (
                 scan_type, url, normalized_url, classification, risk_score,
                 phishing_probability, features_json, threat_intelligence_json,
-                ai_explanation, recommendations, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ai_explanation, recommendations,
+                typosquatting_detected, typosquatting_details, safe_recommendations,
+                incident_response_started, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
         """, (
             clean_type,
             url,
@@ -89,10 +106,28 @@ def save_scan(
             json.dumps(threat_intelligence),
             ai_explanation,
             json.dumps(recommendations),
+            1 if typosquatting_detected else 0,
+            json.dumps(typosquatting_details) if typosquatting_details is not None else None,
+            json.dumps(safe_recommendations) if safe_recommendations is not None else None,
             datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
         ))
         conn.commit()
         return cursor.lastrowid
+
+
+def mark_incident_response_started(scan_id: int) -> bool:
+    """Marks that a user initiated guided Incident Response for the given scan ID."""
+    try:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "UPDATE scans SET incident_response_started = 1 WHERE id = ?",
+                (int(scan_id),)
+            )
+            conn.commit()
+            return cursor.rowcount > 0
+    except Exception:
+        return False
 
 
 def get_scan_by_id(scan_id: int):
@@ -107,6 +142,25 @@ def get_scan_by_id(scan_id: int):
             d["features"] = json.loads(d["features_json"]) if d.get("features_json") else {}
             d["threat_intelligence"] = json.loads(d["threat_intelligence_json"]) if d.get("threat_intelligence_json") else {}
             d["recommendations_list"] = json.loads(d["recommendations"]) if d.get("recommendations") else []
+            d["typosquatting_detected"] = bool(d.get("typosquatting_detected", 0))
+            d["typosquatting"] = (
+                json.loads(d["typosquatting_details"])
+                if d.get("typosquatting_details")
+                else {
+                    "detected": d["typosquatting_detected"],
+                    "entered_domain": "",
+                    "possible_legitimate_domain": None,
+                    "similarity_score": 0,
+                    "attack_type": None,
+                    "reason": "No strong typosquatting pattern detected.",
+                }
+            )
+            d["safe_browsing"] = (
+                json.loads(d["safe_recommendations"])
+                if d.get("safe_recommendations")
+                else None
+            )
+            d["incident_response_started"] = bool(d.get("incident_response_started", 0))
             return d
         return None
 
@@ -117,7 +171,8 @@ def get_all_scans(filter_class=None, search_query=None, scan_type=None, limit=50
         cursor = conn.cursor()
         query = (
             "SELECT id, scan_type, url, normalized_url, classification, risk_score, "
-            "phishing_probability, created_at FROM scans WHERE 1=1"
+            "phishing_probability, typosquatting_detected, incident_response_started, created_at "
+            "FROM scans WHERE 1=1"
         )
         params = []
 

@@ -33,7 +33,19 @@
       <li><a href="{{ url_for('index') }}" class="nav-link {% if active_page == 'home' %}active{% endif %}" data-i18n="nav_home">Home</a></li>
       <li><a href="{{ url_for('dashboard') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" data-i18n="nav_dashboard">Dashboard</a></li>
       <li><a href="{{ url_for('history') }}" class="nav-link {% if active_page == 'history' %}active{% endif %}" data-i18n="nav_history">History</a></li>
-      <li><a href="{{ url_for('assistant') }}" class="nav-link {% if active_page == 'assistant' %}active{% endif %}" data-i18n="nav_assistant">AI Assistant</a></li>
+      <li>
+        <a href="{{ url_for('assistant') }}" class="nav-link {% if active_page == 'assistant' %}active{% endif %}" style="display: inline-flex; align-items: center; gap: 0.38rem;">
+          <span data-i18n="nav_assistant">AI Assistant</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--accent-cyan); flex-shrink: 0;">
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <circle cx="12" cy="2" r="1" fill="currentColor"></circle>
+            <rect x="4" y="6" width="16" height="12" rx="4"></rect>
+            <circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+            <circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+            <path d="M9.5 15.5h5"></path>
+          </svg>
+        </a>
+      </li>
       <li><a href="{{ url_for('about') }}" class="nav-link {% if active_page == 'about' %}active{% endif %}" data-i18n="nav_about">About</a></li>
     </ul>
 

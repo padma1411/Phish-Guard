@@ -1,11 +1,25 @@
 {% extends "base.html" %}
 
-{% block title %}AI Cybersecurity Assistant | PhishGuard AI{% endblock %}
+{% block title %}AI Assistant | PhishGuard AI{% endblock %}
 
 {% block content %}
 <div class="chatbot-container">
   <div>
-    <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;" data-i18n="bot_title">AI Cybersecurity Assistant</h1>
+    <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.7rem;">
+      <span data-i18n="bot_title">AI Assistant</span>
+      <span class="robot-logo-badge" aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #38bdf8 0%, #7c3aed 100%); box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35); color: #ffffff; flex-shrink: 0;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="2" x2="12" y2="6"></line>
+          <circle cx="12" cy="2" r="1" fill="currentColor"></circle>
+          <rect x="4" y="6" width="16" height="12" rx="4"></rect>
+          <circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
+          <circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
+          <path d="M9.5 15.5h5"></path>
+          <line x1="2" y1="12" x2="4" y2="12"></line>
+          <line x1="20" y1="12" x2="22" y2="12"></line>
+        </svg>
+      </span>
+    </h1>
     <p style="color: var(--text-secondary); font-size: 0.95rem;" data-i18n="bot_sub">Interactive educational guidance on phishing vectors, safe browsing, and scan analysis.</p>
   </div>
 

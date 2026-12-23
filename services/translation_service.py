@@ -1,12 +1,15 @@
 """
 PhishGuard AI - All Indian Languages Translation & Registry Service
 Supports English + all 22 Scheduled Languages of India (8th Schedule of the Constitution).
-Provides disk-cached batch translation via Gemini API with Google Translate fallback.
+Provides fast disk-cached batch translation via Gemini API (with circuit breaker)
+and parallel Google Translate fallback.
 """
 
 import os
 import json
+import time
 import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 from dotenv import load_dotenv
 
@@ -46,6 +49,11 @@ CACHE_PATH = os.path.join(
 )
 _cache_lock = threading.Lock()
 
+# Circuit breaker so failing/invalid Gemini keys don't stall every request for 90s
+_gemini_skip_until = 0.0
+_gemini_lock = threading.Lock()
+_GEMINI_MODELS = ("gemini-2.0-flash", "gemini-1.5-flash")
+
 
 def normalize_lang(lang: str) -> str:
     """Normalizes a language code against SUPPORTED_LANGUAGES (defaults to 'en')."""
@@ -78,54 +86,85 @@ def _save_cache(cache: dict) -> None:
         pass
 
 
-def _translate_via_gemini(items: dict, lang_code: str) -> dict:
-    """Translates a dict of {key: english_text} via Gemini API in chunks."""
+def _gemini_available() -> bool:
     api_key = os.getenv("GENAI_API_KEY", "").strip()
     if not api_key or api_key == "your_gemini_api_key_here":
+        return False
+    with _gemini_lock:
+        return time.time() >= _gemini_skip_until
+
+
+def _trip_gemini_breaker(cooldown_seconds: int = 300) -> None:
+    global _gemini_skip_until
+    with _gemini_lock:
+        _gemini_skip_until = time.time() + cooldown_seconds
+
+
+def _translate_via_gemini(items: dict, lang_code: str) -> dict:
+    """Translates a dict of {key: text} via Gemini API with fast circuit breaking."""
+    if not _gemini_available():
         return {}
 
+    api_key = os.getenv("GENAI_API_KEY", "").strip()
     meta = SUPPORTED_LANGUAGES[lang_code]
     target_label = f"{meta['name']} ({meta['native']})"
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
 
     translated = {}
     entries = list(items.items())
-    chunk_size = 70
+    chunk_size = 75
 
     for i in range(0, len(entries), chunk_size):
         chunk = dict(entries[i : i + chunk_size])
         prompt = (
-            f"Translate the JSON values below from English into {target_label}.\n"
+            f"Translate the JSON values below into {target_label}.\n"
             "Rules:\n"
             "- Return ONLY a valid JSON object with the exact same keys.\n"
-            "- Keep HTML tags (like <strong>...</strong>), emojis, URLs, numbers, and brand names ('PhishGuard AI', 'Firebase', 'Google', 'HTTPS', 'URL', 'QR', 'OTP', 'ML', 'AI') intact.\n"
+            "- Keep HTML tags (like <strong>...</strong>, <br>), emojis, URLs, numbers, and brand names ('PhishGuard AI', 'Firebase', 'Google', 'HTTPS', 'URL', 'QR', 'OTP', 'ML', 'AI') intact.\n"
             "- Use natural, clear wording suitable for a cybersecurity web app.\n\n"
             f"{json.dumps(chunk, ensure_ascii=False)}"
         )
-        try:
-            resp = requests.post(
-                endpoint,
-                headers={"Content-Type": "application/json"},
-                json={
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4096},
-                },
-                timeout=15,
-            )
-            if resp.status_code != 200:
+
+        chunk_done = False
+        for model_name in _GEMINI_MODELS:
+            endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            try:
+                resp = requests.post(
+                    endpoint,
+                    headers={"Content-Type": "application/json"},
+                    json={
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4096},
+                    },
+                    timeout=8,
+                )
+                if resp.status_code in (401, 403):
+                    _trip_gemini_breaker(300)
+                    return translated
+                if resp.status_code != 200:
+                    continue
+
+                raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if "```json" in raw:
+                    raw = raw.split("```json")[1].split("```")[0].strip()
+                elif "```" in raw:
+                    raw = raw.split("```")[1].split("```")[0].strip()
+                parsed = json.loads(raw)
+                if isinstance(parsed, dict):
+                    for k, v in parsed.items():
+                        if k in chunk and isinstance(v, str) and v.strip():
+                            translated[k] = v.strip()
+                    chunk_done = True
+                    break
+            except Exception:
+                # If network failed on very first chunk, bail out fast to Google Translate fallback
+                if i == 0 and not translated:
+                    _trip_gemini_breaker(120)
+                    return translated
                 continue
-            raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if "```json" in raw:
-                raw = raw.split("```json")[1].split("```")[0].strip()
-            elif "```" in raw:
-                raw = raw.split("```")[1].split("```")[0].strip()
-            parsed = json.loads(raw)
-            if isinstance(parsed, dict):
-                for k, v in parsed.items():
-                    if k in chunk and isinstance(v, str) and v.strip():
-                        translated[k] = v.strip()
-        except Exception:
-            continue
+
+        if not chunk_done and i == 0 and not translated:
+            _trip_gemini_breaker(180)
+            return translated
 
     return translated
 
@@ -135,7 +174,7 @@ def _translate_text_via_google(text: str, gt_code: str) -> str:
     try:
         resp = requests.get(
             "https://translate.googleapis.com/translate_a/single",
-            params={"client": "gtx", "sl": "en", "tl": gt_code, "dt": "t", "q": text},
+            params={"client": "gtx", "sl": "auto", "tl": gt_code, "dt": "t", "q": text},
             timeout=6,
         )
         if resp.status_code == 200:
@@ -149,44 +188,60 @@ def _translate_text_via_google(text: str, gt_code: str) -> str:
     return ""
 
 
+def _translate_google_chunk(chunk: list, gt_code: str) -> dict:
+    """Translates one chunk of (key, value) pairs via Google Translate."""
+    sep = "\n<<<9907>>>\n"
+    keys = [k for k, _ in chunk]
+    values = [str(v) for _, v in chunk]
+    joined = sep.join(values)
+
+    out = {}
+    res = _translate_text_via_google(joined, gt_code)
+    if res:
+        parts = [p.strip() for p in res.split("<<<9907>>>")]
+        if len(parts) == len(keys):
+            for k, val in zip(keys, parts):
+                if val:
+                    out[k] = val
+            return out
+
+    # Fallback individually only for mismatched chunk
+    for k, orig in chunk:
+        single = _translate_text_via_google(str(orig), gt_code)
+        if single:
+            out[k] = single
+    return out
+
+
 def _translate_via_google_batch(items: dict, lang_code: str) -> dict:
-    """Translates missing keys using joined delimiter batches via Google Translate."""
+    """Translates missing keys using parallel delimiter-batched Google Translate requests."""
     meta = SUPPORTED_LANGUAGES[lang_code]
     gt_code = meta.get("gt_code") or lang_code
     translated = {}
 
     entries = list(items.items())
     chunk_size = 25
-    sep = "\n|||PGSEP|||\n"
+    chunks = [entries[i : i + chunk_size] for i in range(0, len(entries), chunk_size)]
 
-    for i in range(0, len(entries), chunk_size):
-        chunk = entries[i : i + chunk_size]
-        keys = [k for k, _ in chunk]
-        values = [str(v) for _, v in chunk]
-        joined = sep.join(values)
+    if len(chunks) == 1:
+        return _translate_google_chunk(chunks[0], gt_code)
 
-        res = _translate_text_via_google(joined, gt_code)
-        if not res:
-            continue
-        parts = [p.strip() for p in res.split("|||PGSEP|||")]
-        if len(parts) == len(keys):
-            for k, val in zip(keys, parts):
-                if val:
-                    translated[k] = val
-        else:
-            # Fallback individually only for mismatched chunk
-            for k, orig in chunk:
-                single = _translate_text_via_google(str(orig), gt_code)
-                if single:
-                    translated[k] = single
+    with ThreadPoolExecutor(max_workers=min(6, len(chunks))) as executor:
+        futures = [executor.submit(_translate_google_chunk, ch, gt_code) for ch in chunks]
+        for fut in as_completed(futures):
+            try:
+                translated.update(fut.result())
+            except Exception:
+                continue
 
     return translated
 
 
-def translate_batch(strings: dict, target_lang: str) -> dict:
+def translate_batch(strings: dict, target_lang: str, use_cache: bool = True) -> dict:
     """
-    Translates a dictionary of UI strings into target_lang with persistent disk caching.
-    Returns {translations, language, source, cached_count, total_count}.
+    Translates a dictionary of UI/dynamic strings into target_lang with persistent disk caching.
+    Returns {translations, language, source, cached_count, translated_count, total_count}.
+    Never caches English fallback copies as translated entries.
     """
     lang_code = normalize_lang(target_lang)
     if lang_code == "en" or not isinstance(strings, dict):
@@ -195,24 +250,26 @@ def translate_batch(strings: dict, target_lang: str) -> dict:
             "language": lang_code,
             "source": "native",
             "cached_count": len(strings) if isinstance(strings, dict) else 0,
+            "translated_count": len(strings) if isinstance(strings, dict) else 0,
             "total_count": len(strings) if isinstance(strings, dict) else 0,
         }
 
     with _cache_lock:
-        cache = _load_cache()
-        lang_cache = cache.get(lang_code, {})
+        cache = _load_cache() if use_cache else {}
+        lang_cache = cache.get(lang_code, {}) if use_cache else {}
 
     result = {}
     missing = {}
     for k, v in strings.items():
         if not isinstance(k, str) or not isinstance(v, str):
             continue
-        if k in lang_cache and lang_cache[k]:
+        if use_cache and k in lang_cache and lang_cache[k]:
             result[k] = lang_cache[k]
         else:
             missing[k] = v
 
     cached_count = len(result)
+    newly_translated = {}
     source = "cache" if not missing else "fallback"
 
     if missing:
@@ -227,23 +284,26 @@ def translate_batch(strings: dict, target_lang: str) -> dict:
                 source = "gemini+google" if newly_translated else "google"
                 newly_translated.update(gt_translated)
 
-        if newly_translated:
+        if newly_translated and use_cache:
             with _cache_lock:
                 cache = _load_cache()
                 cache.setdefault(lang_code, {}).update(newly_translated)
                 _save_cache(cache)
-            result.update(newly_translated)
 
-        # Fill any untranslated entries with English source so UI never shows blank text
+        result.update(newly_translated)
+
+        # Fill any untranslated entries with source text so UI never renders blank text
         for k, v in missing.items():
             if k not in result:
                 result[k] = v
 
+    translated_count = cached_count + len(newly_translated)
     return {
         "translations": result,
         "language": lang_code,
         "source": source,
         "cached_count": cached_count,
+        "translated_count": translated_count,
         "total_count": len(strings),
     }
 

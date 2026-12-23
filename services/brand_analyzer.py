@@ -6,27 +6,10 @@ and illegitimate brand name embedding in domains and subdomains.
 
 import re
 import tldextract
+from services.typosquatting_detector import load_legitimate_domains
 
-# High-value targets commonly impersonated in phishing campaigns
-PROTECTED_BRANDS = {
-    "paypal": ["paypal.com"],
-    "apple": ["apple.com", "icloud.com"],
-    "microsoft": ["microsoft.com", "live.com", "office.com", "outlook.com"],
-    "google": ["google.com", "gmail.com", "drive.google.com"],
-    "amazon": ["amazon.com", "aws.amazon.com"],
-    "netflix": ["netflix.com"],
-    "facebook": ["facebook.com", "meta.com"],
-    "instagram": ["instagram.com"],
-    "chase": ["chase.com"],
-    "bankofamerica": ["bankofamerica.com"],
-    "wellsfargo": ["wellsfargo.com"],
-    "binance": ["binance.com"],
-    "coinbase": ["coinbase.com"],
-    "dhl": ["dhl.com"],
-    "fedex": ["fedex.com"],
-    "dropbox": ["dropbox.com"],
-    "usps": ["usps.com"]
-}
+# Reuse centralized legitimate domain database from data/legitimate_domains.json
+PROTECTED_BRANDS = load_legitimate_domains()
 
 LEETSPEAK_MAP = {
     "0": "o",

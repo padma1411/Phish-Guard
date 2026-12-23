@@ -8,7 +8,7 @@ import os
 import json
 import requests
 from dotenv import load_dotenv
-from services.translation_service import SUPPORTED_LANGUAGES, normalize_lang, translate_text
+from services.translation_service import SUPPORTED_LANGUAGES, normalize_lang, translate_text, translate_batch
 
 load_dotenv()
 
@@ -144,7 +144,7 @@ def generate_local_explainable_analysis(
                 "हमेशा सतर्क रहकर ब्राउज़ करें।"
             ]
 
-    # 3. Default English
+    # 3. Default English (and auto-translate for other 20 Indian Scheduled Languages)
     else:
         if classification == "Phishing":
             summary = (
@@ -211,6 +211,21 @@ def generate_local_explainable_analysis(
                 "Ensure the browser padlock icon remains valid throughout your session.",
                 "Always verify URLs before entering critical financial information."
             ]
+
+    # Auto-translate local explanation & recommendations for other Indian Scheduled Languages
+    if language not in ("en", "te", "hi"):
+        payload = {"summary": summary, "explanation": explanation}
+        for idx, rec in enumerate(recommendations):
+            payload[f"rec_{idx}"] = rec
+        for idx, sig in enumerate(key_signals):
+            payload[f"sig_{idx}"] = sig
+        tr = translate_batch(payload, language, use_cache=False)
+        tmap = tr.get("translations") or {}
+        if tr.get("translated_count", 0) > 0:
+            summary = tmap.get("summary", summary)
+            explanation = tmap.get("explanation", explanation)
+            recommendations = [tmap.get(f"rec_{i}", r) for i, r in enumerate(recommendations)]
+            key_signals = [tmap.get(f"sig_{i}", s) for i, s in enumerate(key_signals)]
 
     return {
         "summary": summary,
@@ -497,7 +512,7 @@ def answer_chatbot_query(message: str, context: dict = None, language: str = "en
         if any(trig in msg_lower for trig in entry["triggers"]):
             return entry[language] if language in entry else _localize_reply(entry["en"])
     if any(trig in msg_lower for trig in faq_entries[0]["triggers"]):
-        return entry[language] if False else (faq_entries[0][language] if language in faq_entries[0] else _localize_reply(faq_entries[0]["en"]))
+        return faq_entries[0][language] if language in faq_entries[0] else _localize_reply(faq_entries[0]["en"])
 
     # Contextual check if the user is asking about the currently scanned URL
     if context and context.get("url"):

@@ -159,13 +159,13 @@ const PHISHGUARD_TRANSLATIONS = {
     filter_phishing: "Phishing Detected",
 
     // Chatbot Page
-    bot_title: "AI Cybersecurity Assistant",
+    bot_title: "AI Assistant",
     bot_sub: "Interactive educational guidance on phishing vectors, safe browsing, and scan analysis.",
     bot_input_ph: "Ask a question about cybersecurity, URLs, or safe browsing...",
 
     // About Page
     about_badge: "About The Project",
-    about_title: "AI-Powered Phishing Detection & Explainable Security",
+    about_title: "AI-Based Phishing Website Detection and Classification",
     about_sub: "PhishGuard AI bridges the gap between opaque machine learning classifications and user comprehension by pairing Random Forest URL detection with Generative AI security explanations.",
 
     // Result Page
@@ -393,13 +393,13 @@ const PHISHGUARD_TRANSLATIONS = {
     filter_phishing: "ఫిషింగ్ గుర్తించబడింది",
 
     // Chatbot Page
-    bot_title: "AI సైబర్ సెక్యూరిటీ అసిస్టెంట్",
+    bot_title: "AI అసిస్టెంట్",
     bot_sub: "ఫిషింగ్ పద్ధతులు, సురక్షిత బ్రౌజింగ్ మరియు స్కాన్ విశ్లేషణపై ఇంటరాక్టివ్ మార్గదర్శకత్వం.",
     bot_input_ph: "సైబర్ భద్రత, URLలు లేదా సురక్షిత బ్రౌజింగ్ గురించి ప్రశ్న అడగండి...",
 
     // About Page
     about_badge: "ప్రాజెక్ట్ గురించి",
-    about_title: "AI ఆధారిత ఫిషింగ్ గుర్తింపు & వివరణాత్మక భద్రత",
+    about_title: "AI ఆధారిత ఫిషింగ్ వెబ్‌సైట్ గుర్తింపు మరియు వర్గీకరణ",
     about_sub: "ఫిష్‌గార్డ్ AI రాండమ్ ఫారెస్ట్ మోడల్ మరియు జనరేటివ్ AI భద్రతా వివరణలను కలిపి మెరుగైన అవగాహనను అందిస్తుంది.",
 
     // Result Page
@@ -627,13 +627,13 @@ const PHISHGUARD_TRANSLATIONS = {
     filter_phishing: "फ़िशिंग का पता चला",
 
     // Chatbot Page
-    bot_title: "AI साइबर सुरक्षा सहायक",
+    bot_title: "AI सहायक",
     bot_sub: "फ़िशिंग वैक्टर, सुरक्षित ब्राउज़िंग और स्कैन विश्लेषण पर इंटरैक्टिव मार्गदर्शन।",
     bot_input_ph: "साइबर सुरक्षा, URL या सुरक्षित ब्राउज़िंग के बारे में एक प्रश्न पूछें...",
 
     // About Page
     about_badge: "परियोजना के बारे में",
-    about_title: "AI-संचालित फ़िशिंग पहचान और व्याख्यात्मक सुरक्षा",
+    about_title: "AI-आधारित फ़िशिंग वेबसाइट पहचान और वर्गीकरण",
     about_sub: "फ़िशगार्ड AI रैंडम फ़ॉरेस्ट मॉडल और जनरेटिव AI सुरक्षा व्याख्याओं को मिलाकर स्पष्ट समझ प्रदान करता है।",
 
     // Result Page
@@ -1536,23 +1536,107 @@ const PHISHGUARD_LANGUAGES = {
 window.PHISHGUARD_LANGUAGES = PHISHGUARD_LANGUAGES;
 
 const _i18nInflight = {};
+let _i18nBadgeTimer = null;
 
-function _setI18nLoading(show, langCode) {
+function _setI18nLoading(show, langCode, messageOverride = null) {
   const badge = document.getElementById("i18nLoadingBadge");
   const textEl = document.getElementById("i18nLoadingText");
   if (!badge) return;
+  if (_i18nBadgeTimer) {
+    clearTimeout(_i18nBadgeTimer);
+    _i18nBadgeTimer = null;
+  }
   if (show) {
     const meta = PHISHGUARD_LANGUAGES[langCode];
+    const spinner = badge.querySelector(".auth-btn-spinner");
+    if (spinner) spinner.style.display = messageOverride ? "none" : "inline-block";
     if (textEl) {
-      textEl.textContent = meta
-        ? `Translating to ${meta.native} (${meta.name})...`
-        : "Translating website...";
+      textEl.textContent = messageOverride
+        ? messageOverride
+        : meta
+          ? `Translating to ${meta.native} (${meta.name})...`
+          : "Translating website...";
     }
     badge.hidden = false;
+    if (messageOverride) {
+      _i18nBadgeTimer = setTimeout(() => { badge.hidden = true; }, 3500);
+    }
   } else {
     badge.hidden = true;
   }
 }
+
+/**
+ * Translates dynamic server-rendered or live-analyzed content blocks marked with
+ * [data-i18n-dynamic="text"|"html"] whenever the active language changes.
+ */
+async function translateDynamicDOM(targetLang) {
+  const els = Array.from(document.querySelectorAll("[data-i18n-dynamic]"));
+  if (!els.length) return;
+
+  // Snapshot original content once so switching languages repeatedly never drifts
+  const payload = {};
+  const mapEls = [];
+  els.forEach((el, idx) => {
+    const mode = el.getAttribute("data-i18n-dynamic") === "html" ? "html" : "text";
+    if (el.dataset.i18nOrig === undefined) {
+      el.dataset.i18nOrig = mode === "html" ? el.innerHTML : el.textContent;
+      el.dataset.i18nOrigLang = el.getAttribute("data-i18n-orig-lang") || "en";
+    }
+    const orig = (el.dataset.i18nOrig || "").trim();
+    if (!orig) return;
+    // Skip if already translated (or currently translating) into targetLang
+    if (el.dataset.i18nAppliedLang === targetLang) return;
+    const key = `dyn_${idx}`;
+    payload[key] = orig;
+    mapEls.push({ key, el, mode, orig, origLang: el.dataset.i18nOrigLang });
+  });
+
+  if (!mapEls.length) return;
+
+  // Restore original directly when switching back to its source language
+  if (targetLang === "en") {
+    mapEls.forEach(({ el, mode, orig }) => {
+      if (mode === "html") el.innerHTML = orig;
+      else el.textContent = orig;
+      el.dataset.i18nAppliedLang = "en";
+    });
+    return;
+  }
+
+  mapEls.forEach(({ el }) => { el.dataset.i18nAppliedLang = targetLang; });
+  try {
+    const resp = await fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        language: targetLang,
+        strings: payload
+      })
+    });
+    if (!resp.ok) {
+      mapEls.forEach(({ el }) => { delete el.dataset.i18nAppliedLang; });
+      return;
+    }
+    const data = await resp.json();
+    const currentSelected = localStorage.getItem("phishguard_lang") || "en";
+    if (currentSelected !== targetLang) return;
+    if (data && data.success && data.translations && data.translated_count > 0 && data.source !== "fallback") {
+      mapEls.forEach(({ key, el, mode }) => {
+        const val = data.translations[key];
+        if (val) {
+          if (mode === "html") el.innerHTML = val;
+          else el.textContent = val;
+        }
+      });
+    } else {
+      mapEls.forEach(({ el }) => { delete el.dataset.i18nAppliedLang; });
+    }
+  } catch {
+    mapEls.forEach(({ el }) => { delete el.dataset.i18nAppliedLang; });
+  }
+}
+window.translateDynamicDOM = translateDynamicDOM;
 
 function _applyDictToDOM(targetLang, translations) {
   const meta = PHISHGUARD_LANGUAGES[targetLang] || PHISHGUARD_LANGUAGES.en;
@@ -1599,6 +1683,11 @@ function _applyDictToDOM(targetLang, translations) {
 
   // 6. Dispatch event so dynamic pages (charts, tables, analyzer results, auth UI) re-render
   window.dispatchEvent(new CustomEvent("phishguard_language_changed", { detail: { language: targetLang } }));
+
+  // 7. Translate dynamic prose blocks (result AI explanation, recommendations, threat intel, etc.)
+  if (typeof fetch === "function") {
+    translateDynamicDOM(targetLang);
+  }
 }
 
 async function _fetchRemoteTranslations(targetLang) {
@@ -1615,24 +1704,29 @@ async function _fetchRemoteTranslations(targetLang) {
           strings: PHISHGUARD_TRANSLATIONS.en
         })
       });
-      if (!resp.ok) return null;
+      if (!resp.ok) {
+        _setI18nLoading(true, targetLang, "Translation unavailable offline — showing English.");
+        return null;
+      }
       const data = await resp.json();
-      if (data && data.success && data.translations) {
+      const succeeded = data && data.success && data.translations && data.source !== "fallback" && (data.translated_count || 0) > 0;
+      if (succeeded) {
         PHISHGUARD_TRANSLATIONS[targetLang] = data.translations;
         try {
-          if (data.source && data.source !== "fallback") {
-            localStorage.setItem(`phishguard_i18n_cache_${targetLang}`, JSON.stringify(data.translations));
-          }
+          localStorage.setItem(`phishguard_i18n_cache_${targetLang}`, JSON.stringify(data.translations));
         } catch {
           /* Ignore storage quota errors */
         }
+        _setI18nLoading(false);
         return data.translations;
       }
+      const meta = PHISHGUARD_LANGUAGES[targetLang];
+      _setI18nLoading(true, targetLang, `Online translation needed for ${meta ? meta.name : targetLang} (check internet/API).`);
       return null;
     } catch {
+      _setI18nLoading(true, targetLang, "Unable to reach translation service.");
       return null;
     } finally {
-      _setI18nLoading(false);
       delete _i18nInflight[targetLang];
     }
   })();
@@ -1648,7 +1742,7 @@ async function _fetchRemoteTranslations(targetLang) {
 function applyTranslations(lang) {
   const targetLang = (lang && PHISHGUARD_LANGUAGES[lang]) ? lang : "en";
 
-  // 1. Pre-bundled in memory (EN, TE, HI, or already fetched this session)
+  // 1. Pre-bundled in memory (EN, TE, HI, or genuinely translated this session)
   if (PHISHGUARD_TRANSLATIONS[targetLang]) {
     _applyDictToDOM(targetLang, PHISHGUARD_TRANSLATIONS[targetLang]);
     return;
