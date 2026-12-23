@@ -399,5 +399,5 @@ if __name__ == "__main__":
     print(f" * Server running locally on: http://127.0.0.1:{port}")
     print(" * Ready for URL security analysis.")
     print("=" * 60)
-    app.run(host="127.0.0.1", port=port, debug=True)
+    app.run(host="0.0.0.0", port=port, debug=False)
 
